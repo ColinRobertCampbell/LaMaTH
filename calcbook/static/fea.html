@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LaMaTH FEA</title>
+<style>
+  :root {
+    --fg: #111827; --fg-mut: #6b7280; --bg: #f8fafc; --pane: #ffffff;
+    --rule: #e5e7eb; --accent: #1d4ed8; --accent-hi: #1e40af;
+    --green: #047857; --blue: #1d4ed8; --red: #b91c1c; --orange: #d97706;
+    --amber-bg: #fffbeb; --err-bg: #fef2f2; --err-border: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+         color: var(--fg); background: var(--bg);
+         display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
+
+  .topbar { display: flex; align-items: center; gap: 16px;
+            padding: 8px 16px; background: var(--pane);
+            border-bottom: 1px solid var(--rule); }
+  .brand { font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .brand-mark { color: var(--accent); }
+  .brand-sub { color: var(--fg-mut); font-weight: 400; margin-left: 4px; }
+  .mode-bar { display: inline-flex; border: 1px solid var(--rule);
+              border-radius: 6px; overflow: hidden; }
+  .mode-bar button { padding: 5px 14px; border: 0; background: var(--pane);
+                     color: var(--fg-mut); border-right: 1px solid var(--rule); }
+  .mode-bar button:last-child { border-right: 0; }
+  .mode-bar button[aria-selected="true"] { background: var(--accent); color: #fff; }
+  .mode-bar button:hover:not([aria-selected="true"]) { background: #f1f5f9; }
+  .kind-bar { margin-left: auto; display: flex; align-items: center; gap: 6px;
+              font-size: 12px; color: var(--fg-mut); }
+  .kind-bar select { padding: 3px 6px; border: 1px solid var(--rule);
+                     border-radius: 4px; background: #fff; font: inherit; }
+
+  .banner { padding: 5px 16px; font-size: 11px; color: #92400e;
+            background: var(--amber-bg); border-bottom: 1px solid #fcd34d; }
+
+  .layout { flex: 1; min-height: 0; display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+            gap: 8px; padding: 8px; }
+  .pane { background: var(--pane); border: 1px solid var(--rule);
+          border-radius: 6px; overflow: hidden;
+          display: flex; flex-direction: column; min-height: 0; }
+
+  .canvas-pane { position: relative; overflow: hidden; }
+  .canvas-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+                    padding: 8px; border-bottom: 1px solid var(--rule); }
+  .canvas-toolbar button { padding: 4px 10px; border: 1px solid var(--rule);
+                           background: #fff; border-radius: 4px; }
+  .canvas-toolbar button:hover { background: #f1f5f9; }
+  .canvas-toolbar button.primary { background: var(--accent); color: #fff;
+                                   border-color: var(--accent); }
+  .canvas-toolbar button.primary:hover { background: var(--accent-hi); }
+  .canvas-toolbar button[aria-pressed="true"] {
+    background: #dbeafe; border-color: var(--accent); color: var(--accent); }
+  .refine-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px;
+                 color: var(--fg-mut); }
+  .refine-wrap input[type=range] { width: 110px; accent-color: var(--accent); }
+  .refine-wrap #refine-value { font-family: ui-monospace, Menlo, Consolas, monospace;
+                               font-size: 11px; color: var(--fg); }
+
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  #canvas { display: block; width: 100%; height: 100%; cursor: crosshair; outline: none; }
+  #canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  .hint { position: absolute; inset: 0; display: flex; align-items: center;
+          justify-content: center; text-align: center; padding: 0 20px;
+          color: #cbd5e1; font-size: 14px; pointer-events: none; }
+  .hint.note { inset: auto 0 12px 0; color: #64748b; font-size: 13px; }
+  .hint.warn { inset: auto 0 12px 0; color: #b91c1c; font-size: 13px; font-weight: 600; }
+
+  .palette { position: absolute; z-index: 10; width: 240px;
+             background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+             box-shadow: 0 8px 24px rgba(15,23,42,0.14);
+             padding: 10px 12px; font-size: 12px; }
+  .palette-close { position: absolute; right: 6px; top: 4px; border: 0;
+                   background: transparent; font-size: 16px; color: #94a3b8;
+                   padding: 2px 6px; border-radius: 4px; line-height: 1; }
+  .palette-close:hover { color: var(--fg); background: #f1f5f9; }
+  .palette-title { font-weight: 600; margin-bottom: 8px; padding-right: 20px;
+                   font-size: 12px; }
+  .segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule);
+               border-radius: 4px; overflow: hidden; }
+  .segmented button { padding: 3px 8px; border: 0; background: #fff;
+                      font-size: 11px; border-right: 1px solid var(--rule);
+                      color: var(--fg); }
+  .segmented button:last-child { border-right: 0; }
+  .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] {
+    background: var(--accent); color: #fff; }
+  .segmented button:hover:not([aria-checked="true"]):not([aria-pressed="true"]) {
+    background: #f1f5f9; }
+
+  .pal-body { margin-top: 8px; }
+  .pal-body label { display: block; margin: 6px 0 2px;
+                    color: var(--fg-mut); font-size: 11px; }
+  .pal-body input[type=number] { width: 100%; font: inherit; padding: 4px 6px;
+                                 border: 1px solid var(--rule); border-radius: 4px;
+                                 color: var(--fg); }
+  .pal-body .row { display: flex; gap: 8px; }
+  .pal-body .row > * { flex: 1; min-width: 0; }
+  .pal-body .check-row { display: flex; gap: 14px; margin-top: 2px; }
+  .pal-body .check-row label { display: inline-flex; align-items: center;
+                               gap: 4px; color: var(--fg); font-size: 12px;
+                               margin: 0; }
+  .pal-footer { margin-top: 10px; display: flex; justify-content: flex-end; }
+  .pal-footer .danger { color: var(--red); border: 1px solid #fca5a5;
+                        background: #fff; padding: 3px 10px; border-radius: 4px; }
+  .pal-footer .danger:hover { background: #fef2f2; }
+
+  .results-legend { display: flex; align-items: center; gap: 10px;
+                    padding: 8px 12px; border-top: 1px solid var(--rule);
+                    font-family: ui-monospace, Menlo, Consolas, monospace;
+                    font-size: 11px; }
+  .ramp-wrap { position: relative; flex: 1; max-width: 280px; }
+  #res-ramp { display: block; width: 100%; height: 14px;
+              border: 1px solid var(--rule); border-radius: 2px; }
+  .ramp-tick { position: absolute; top: -2px; bottom: -2px; width: 2px;
+               background: #111; pointer-events: none; }
+
+  .side-pane { padding: 0; overflow-y: auto; }
+  .side-section { padding: 12px; border-bottom: 1px solid var(--rule); }
+  .side-section:last-child { border-bottom: 0; }
+  .side-section h2 { margin: 0 0 8px; font-size: 11px; font-weight: 600;
+                     text-transform: uppercase; letter-spacing: 0.05em;
+                     color: #475569; }
+  .legend-list { list-style: none; padding: 0; margin: 0;
+                 display: flex; flex-direction: column; gap: 4px; }
+  .legend-list li { padding: 5px 8px; border-radius: 4px; cursor: pointer;
+                    font-size: 12px; border: 1px solid transparent; }
+  .legend-list li:hover { background: #f1f5f9; border-color: var(--rule); }
+  .legend-list li[aria-selected="true"] { background: #eff6ff;
+                                          border-color: var(--accent); }
+  .legend-list li .swatch { display: inline-block; width: 10px; height: 10px;
+                            border-radius: 2px; margin-right: 6px;
+                            vertical-align: middle; }
+  .legend-empty { color: var(--fg-mut); font-size: 12px; margin: 4px 0; }
+  .side-pane label { display: block; margin: 6px 0; font-size: 12px;
+                     color: var(--fg-mut); }
+  .side-pane input[type=number], .side-pane select {
+    width: 100%; font: inherit; padding: 4px 8px; border: 1px solid var(--rule);
+    border-radius: 4px; color: var(--fg); background: #fff; }
+  .side-pane .inline { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .solve { width: 100%; padding: 10px; font-size: 14px; font-weight: 600;
+           background: var(--accent); color: #fff; border: 0;
+           border-radius: 6px; }
+  .solve:hover:not(:disabled) { background: var(--accent-hi); }
+  .solve:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+  .err { margin-top: 8px; padding: 8px 10px; background: var(--err-bg);
+         color: #991b1b; border-left: 3px solid var(--err-border);
+         border-radius: 0 4px 4px 0; font-size: 12px; white-space: pre-wrap; }
+
+  .downloads { display: flex; gap: 6px; }
+  .downloads button { flex: 1; font-size: 11px; padding: 4px 6px;
+                      border: 1px solid var(--rule); border-radius: 4px;
+                      background: #fff; }
+  .downloads button:hover { background: #f1f5f9; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">LaMaTH</span><span class="brand-sub">FEA</span>
+  </div>
+  <div class="mode-bar" role="tablist" aria-label="Interaction mode">
+    <button class="mode-btn" data-mode="sketch" role="tab" aria-selected="true">Sketch</button>
+    <button class="mode-btn" data-mode="conditions" role="tab" aria-selected="false">Conditions</button>
+    <button class="mode-btn" data-mode="results" role="tab" aria-selected="false">Results</button>
+  </div>
+  <div class="kind-bar">
+    <label for="sel-kind">Kind</label>
+    <select id="sel-kind" aria-label="Analysis kind">
+      <option value="elasticity">elasticity</option>
+      <option value="conduction">conduction</option>
+    </select>
+  </div>
+</header>
+
+<div class="banner" role="note">All values are dimensionless; SI scaling is the caller's job.</div>
+
+<div id="fea-root"><!-- populated from /fea-modal.html by the bootstrap below -->
+  <section class="pane canvas-pane" aria-label="Model canvas">
+    <div class="canvas-toolbar" id="sketch-tools">
+      <button id="btn-poly" aria-pressed="true" aria-label="Draw a polygon">Polygon</button>
+      <button id="btn-rect" aria-pressed="false" aria-label="Draw a rectangle">Rectangle</button>
+      <button id="btn-clear" aria-label="Clear the model and all conditions">Clear</button>
+      <div class="refine-wrap">
+        <label for="inp-refine">refine</label>
+        <input id="inp-refine" type="range" min="0" max="6" step="1" value="2"
+               aria-label="Mesh refinement level from 0 to 6">
+        <span id="refine-value">2</span>
+      </div>
+      <button id="btn-mesh" class="primary" aria-label="Generate the finite-element mesh">Mesh</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="canvas" tabindex="0" role="application"
+        aria-label="Model canvas. In Sketch mode, click to place a vertex, drag a vertex to move it, or drag to draw a rectangle. In Conditions mode, click an edge to select it; arrow keys cycle edges. In Results mode, click a node or triangle to inspect it."></canvas>
+      <div class="hint" id="canvas-hint">Click to place the first vertex, or choose Rectangle</div>
+
+      <div class="palette" id="palette" role="dialog" aria-label="Boundary condition editor" hidden>
+        <button class="palette-close" id="btn-close-pal" aria-label="Close boundary condition editor">×</button>
+        <div class="palette-title" id="pal-edge-name">Edge</div>
+        <div class="segmented" id="pal-types" role="radiogroup" aria-label="Boundary condition type"></div>
+        <div class="pal-body" id="pal-body"></div>
+        <div class="pal-footer">
+          <button id="btn-clear-bc" class="danger"
+                  aria-label="Clear the boundary condition on this edge">Clear edge</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-legend" id="results-legend" hidden>
+      <span id="res-min">—</span>
+      <div class="ramp-wrap">
+        <canvas id="res-ramp" width="300" height="14" aria-hidden="true"></canvas>
+        <div class="ramp-tick" id="res-tick" hidden></div>
+      </div>
+      <span id="res-max">—</span>
+    </div>
+  </section>
+
+  <aside class="pane side-pane" aria-label="Controls and legend">
+    <section class="side-section">
+      <h2>Legend</h2>
+      <ul id="legend-list" class="legend-list" aria-label="Applied boundary conditions"></ul>
+      <p class="legend-empty" id="legend-empty">No boundary conditions yet. Click an edge on the canvas.</p>
+    </section>
+
+    <section class="side-section">
+      <h2>Material</h2>
+      <div id="mat-elasticity">
+        <div class="inline">
+          <label>E <input id="inp-E" type="number" step="any" value="1000" aria-label="Young's modulus"></label>
+          <label>ν <input id="inp-nu" type="number" step="any" value="0.3" aria-label="Poisson ratio"></label>
+        </div>
+        <label>plane
+          <select id="inp-plane" aria-label="Plane assumption">
+            <option value="plane_stress">plane stress</option>
+            <option value="plane_strain">plane strain</option>
+          </select>
+        </label>
+      </div>
+      <div id="mat-conduction" hidden>
+        <label>k <input id="inp-k" type="number" step="any" value="1" aria-label="Thermal conductivity"></label>
+      </div>
+    </section>
+
+    <section class="side-section">
+      <button id="btn-solve" class="solve" aria-label="Solve the model" disabled>Solve</button>
+      <div class="err" id="solve-error" role="alert" hidden></div>
+    </section>
+
+    <section class="side-section downloads">
+      <button id="btn-dl-payload" aria-label="Download the payload as JSON">Payload JSON</button>
+      <button id="btn-dl-result" aria-label="Download the result as JSON">Result JSON</button>
+    </section>
+  </aside>
+</div>
+</div>
+
+
+<script src="fea-core.js"></script>
+<script src="fea-editor.js"></script>
+<script>
+"use strict";
+// Standalone shell: fetch the editor fragment (same one the modal
+// loads), boot the editor against it, and forward Insert into a
+// download. The editor itself knows nothing about this shell.
+(async function () {
+  const API_BASE = location.protocol === "file:" ? "http://localhost:8090" : "";
+  const root = document.getElementById("fea-root");
+  try {
+    const r = await fetch(API_BASE + "/fea-modal.html");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    root.innerHTML = await r.text();
+  } catch (e) {
+    root.innerHTML =
+      '<p style="color:#b91c1c;padding:16px;">Could not load the FEA editor: ' +
+      String(e.message || e) + '</p>';
+    return;
+  }
+
+  // The fragment does not include the mode bar or the kind selector;
+  // this shell owns them. Wire them after the editor boots.
+  const editor = window.initFeaEditor(root);
+  const state = editor.getState ? editor.getState() : editor.state;
+
+  // Mode bar buttons: update the editor's mode via the same setMode the
+  // editor exposes internally. (If a future refactor exposes setMode on
+  // the returned object, swap to that; today the editor listens for
+  // clicks on `root.querySelectorAll('.mode-btn')`, and the fragment
+  // does not include the bar, so wire it here by re-dispatching.)
+  for (const b of document.querySelectorAll(".mode-btn")) {
+    b.addEventListener("click", () => {
+      for (const x of document.querySelectorAll(".mode-btn")) {
+        x.setAttribute("aria-selected", x === b ? "true" : "false");
+      }
+      if (typeof editor.setMode === "function") editor.setMode(b.dataset.mode);
+      else if (state) state.mode = b.dataset.mode;
+    });
+  }
+
+  const selKind = document.getElementById("sel-kind");
+  if (selKind) selKind.addEventListener("change", () => {
+    if (typeof editor.setKind === "function") {
+      editor.setKind(selKind.value);
+    } else if (state) {
+      state.kind = selKind.value;
+    }
+    const me = document.getElementById("mat-elasticity");
+    const mc = document.getElementById("mat-conduction");
+    if (me) me.hidden = state.kind !== "elasticity";
+    if (mc) mc.hidden = state.kind !== "conduction";
+  });
+
+  // Insert: standalone shell has no worksheet to insert into, so
+  // download the bundle as JSON and tell the user how to attach it.
+  window._feaInsertHook = function (bundle) {
+    const text = "fea(" + JSON.stringify(bundle) + ")";
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "fea-block.txt";
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
+    alert("Saved fea-block.txt. Paste its contents into a worksheet line to attach the result.");
+  };
+})();
+</script>
+</body>
+</html>

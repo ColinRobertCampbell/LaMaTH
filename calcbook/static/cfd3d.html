@@ -1,0 +1,310 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>3-D compressible CFD</title>
+<style>body{font:14px system-ui;margin:0;padding:12px;display:grid;grid-template-columns:320px 1fr;gap:16px;background:#fff;color:#0f172a}
+label{display:block;margin:6px 0}input,select,textarea{width:100%;box-sizing:border-box}canvas{max-width:100%;border:1px solid #cbd5e1}#msg{white-space:pre-wrap;color:#b91c1c}</style></head><body>
+<form id="f" onsubmit="return false">
+<button type="button" id="close" hidden>Close</button>
+<h3>3-D compressible (steady)</h3>
+<fieldset><legend><b>1. Shape and mesh</b></legend>
+<label>Shape on the floor<select id="shape"><option>bump</option><option>ramp</option><option>aerofoil</option><option>custom</option><option>flat</option></select></label>
+<label>Domain length, width, height<input id="dom" value="3 1 1"></label>
+<label>Shape start x, chord, height<input id="dim" value="1 1 0.1"></label>
+<label>Shape span across width (blank = full)<input id="span" value="0.7"></label>
+<label>Custom profile x,z; x,z; …<input id="pts" value="1,0; 1.5,0.12; 2,0"></label>
+<label>Box obstacle x1 x2 y1 y2 z1 z2 (optional)<input id="box"></label>
+<label>Cells along x, y, z<input id="cells" value="36 8 12"></label>
+<button type="button" id="make">Create mesh</button> <a id="dl" download="shape.msh" hidden>Download .msh</a></fieldset>
+<label>…or your own mesh file (.msh or .cgns)<input type="file" id="mesh" accept=".msh,.cgns"></label>
+<div id="meshpath" style="font:12px system-ui;color:#475569;word-break:break-all"></div>
+<label>Boundaries, one per line: name=type<textarea id="bcs" rows="4">farfield=far
+wing=slip-wall</textarea></label>
+<label>Physics<select id="physics"><option>inviscid</option><option>laminar</option><option>rans</option></select></label>
+<label>Turbulence (RANS only)<select id="turb"><option>sa</option><option>sa-neg</option><option>sst</option></select></label>
+<label>Mach<input id="mach" value="0.5"></label><label>Angle of attack, deg (x-z plane)<input id="aoa" value="0"></label>
+<label>Reynolds (viscous)<input id="re" value="1e6"></label><label>Reference length, mesh units<input id="lref" value="1"></label>
+<label>Max iterations<input id="iter" value="5000"></label><label>Tolerance<input id="tol" value="1e-3"></label>
+<label>Limiter (none only for shock-free flow)<select id="lim"><option>mlp-u1</option><option>mlp-u2</option><option>none</option></select></label>
+<label>Slice normal<select id="axis"><option>y</option><option>x</option><option>z</option></select></label>
+<label>Slice position (blank = middle)<input id="pos"></label>
+<button type="button" id="solve">Solve</button> <button type="button" id="insert" hidden disabled>Insert result into worksheet</button>
+</form>
+<div><p id="msg"></p><label>Field<select id="field"><option value="mach">Mach</option><option value="speed">speed</option><option value="pressure">pressure</option></select></label>
+<div><b>Sketch</b>
+<select id="skmode" style="width:auto"><option value="pts">Floor profile (side view)</option><option value="side">Box (side view)</option><option value="top">Box (top view)</option></select>
+Snap <input id="snap" value="0.1" style="width:60px" title="grid step; 0 = off">
+<button type="button" id="skundo">Undo point</button> <button type="button" id="skclear">Clear</button> <span id="skpos"></span>
+<canvas id="sk" width="900" height="300" style="touch-action:none;cursor:crosshair"></canvas>
+<div style="font-size:12px;color:#475569">Profile: click to add a point, drag to move, right-click to delete. Box: drag a rectangle. Hold Alt to ignore snap.</div></div>
+<label>View<select id="view"><option value="3d">3-D surface (drag to rotate)</option><option value="slice">2-D slice</option></select></label>
+<canvas id="cv" width="900" height="520" style="touch-action:none"></canvas></div>
+<script src="/cfd-core.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), EMBED = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
+const IDS = ['shape','dom','dim','span','pts','box','cells','view','mesh','bcs','physics','turb','mach','aoa','re','lref','iter','tol','lim','axis','pos'];
+let bundle = null;
+const num = (id) => { const s = $(id).value.trim(), v = Number(s); if (!s || !Number.isFinite(v)) throw new Error(id + ': enter a number'); return v; };
+let uploadedMesh = '';                     // server-side path of the picked file
+function payload() {
+  const b = {};
+  $('bcs').value.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    const [name, spec = ''] = l.split('='), [type, val] = spec.trim().split(':');
+    b[name.trim()] = type === 'sub-outp' ? { type, p: Number(val) } : type === 'isotherm-wall' ? { type, cptw: Number(val) } : type;
+  });
+  const p = { dimension: '3d', mesh: uploadedMesh, boundaries: b, physics: $('physics').value,
+    mach: num('mach'), aoa_deg: num('aoa'), limiter: $('lim').value, time: { max_iterations: num('iter'), tolerance: num('tol') },
+    slice: { axis: $('axis').value } };
+  if (p.physics !== 'inviscid') { p.reynolds = num('re'); p.ref_length = num('lref'); }
+  if (p.physics === 'rans') p.turbulence = $('turb').value;
+  if ($('pos').value.trim()) p.slice.value = num('pos');
+  return p;
+}
+// ---- geometry -> structured hex mesh (Gmsh 2.2) ----
+let faces = [], fields = null, az = -0.6, el = 0.45;
+const list = (id, n) => { const a = $(id).value.trim().split(/[\s]+/).map(Number); if (a.length !== n || !a.every(Number.isFinite)) throw new Error(id + ': enter ' + n + ' numbers'); return a; };
+function makeMesh() {
+  const [L, W, H] = list('dom', 3), [x0, c, t] = list('dim', 3), [nx, ny, nz] = list('cells', 3).map(Math.round), shape = $('shape').value;
+  const span = $('span').value.trim() ? Number($('span').value) : 0, box = $('box').value.trim() ? list('box', 6) : null;
+  const pts = shape === 'custom' ? $('pts').value.split(';').map((q) => q.split(',').map(Number)) : [];
+  if (!(L > 0 && W > 0 && H > 0 && c > 0 && nx > 1 && ny > 0 && nz > 1) || nx * ny * nz > 50000) throw new Error('Sizes must be positive, with at most 50000 cells');
+  const profile = (x) => {
+    const s = (x - x0) / c;
+    if (shape === 'bump') return s > 0 && s < 1 ? t * Math.sin(Math.PI * s) ** 2 : 0;
+    if (shape === 'ramp') return t * Math.min(1, Math.max(0, s));
+    if (shape === 'aerofoil') return s > 0 && s < 1 ? Math.max(0, 10 * t * (0.2969 * Math.sqrt(s) - 0.126 * s - 0.3516 * s * s + 0.2843 * s ** 3 - 0.1036 * s ** 4)) : 0;
+    for (let i = 1; i < pts.length; i++) { const [a, za] = pts[i - 1], [b, zb] = pts[i]; if (x >= a && x <= b && b > a) return za + (zb - za) * (x - a) / (b - a); }
+    return 0;
+  };
+  const floor = (x, y) => profile(x) * (span > 0 && span < W ? Math.max(0, 1 - (y / span) ** 2) : 1);
+  const id = (i, j, k) => i + (nx + 1) * (j + (ny + 1) * k), xyz = [], ijk = [];
+  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = L * i / nx, y = W * j / ny, z0 = floor(x, y);
+    if (z0 > 0.6 * H || z0 < 0) throw new Error('The shape must stay between 0 and 60% of the domain height');
+    xyz.push([x, y, z0 + (H - z0) * (k / nz) ** 1.3]); ijk.push([i, j, k]);
+  }
+  const cells = [], seen = new Map();
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const n = [id(i, j, k), id(i + 1, j, k), id(i + 1, j + 1, k), id(i, j + 1, k), id(i, j, k + 1), id(i + 1, j, k + 1), id(i + 1, j + 1, k + 1), id(i, j + 1, k + 1)];
+    const mid = [0, 1, 2].map((d) => n.reduce((a, q) => a + xyz[q][d] / 8, 0));
+    if (box && [0, 1, 2].every((d) => mid[d] > box[2 * d] && mid[d] < box[2 * d + 1])) continue;
+    cells.push(n);
+  }
+  cells.forEach((n, ci) => HEX.forEach((f) => { const q = f.map((a) => n[a]), key = [...q].sort((a, b) => a - b).join(); if (seen.has(key)) seen.delete(key); else seen.set(key, { q, ci }); }));
+  const tags = { farfield: 2, side: 3, floor: 4, body: 5 }, used = new Set(), bnd = [];
+  seen.forEach(({ q, ci }) => {
+    const all = (d, v) => q.every((n) => ijk[n][d] === v);
+    const name = all(0, 0) || all(0, nx) || all(2, nz) ? 'farfield' : all(1, 0) || all(1, ny) ? 'side' : all(2, 0) && q.every((n) => xyz[n][2] === 0) ? 'floor' : 'body';
+    used.add(name); bnd.push({ q, ci, name });
+  });
+  const names = Object.keys(tags).filter((k) => used.has(k)), num1 = new Map();
+  cells.flat().forEach((n) => { if (!num1.has(n)) num1.set(n, num1.size + 1); });
+  const out = ['$MeshFormat', '2.2 0 8', '$EndMeshFormat', '$PhysicalNames', names.length + 1, '3 1 "fluid"', ...names.map((k) => '2 ' + tags[k] + ' "' + k + '"'), '$EndPhysicalNames', '$Nodes', num1.size];
+  num1.forEach((m, n) => out.push(m + ' ' + xyz[n].join(' ')));
+  out.push('$EndNodes', '$Elements', cells.length + bnd.length);
+  let e = 0;
+  const elem = (type, tag, q) => out.push([++e, type, 2, tag, tag, ...q.map((n) => num1.get(n))].join(' '));
+  cells.forEach((n) => elem(5, 1, n)); bnd.forEach((b) => elem(3, tags[b.name], b.q));
+  const centre = (n) => [0, 1, 2].map((d) => n.reduce((a, q) => a + xyz[q][d] / n.length, 0));
+  faces = bnd.map((b) => ({ p: b.q.map((n) => xyz[n]), c: centre(cells[b.ci]), v: b.name === 'body' ? 1 : b.name === 'floor' ? 0.45 : 0.2 }));
+  out.push('$EndElements');
+  return { text: out.join('\n') + '\n', names, cells: cells.length };
+}
+const HEX = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+const TABLE = { 12: HEX, 10: [[0, 1, 2], [0, 1, 3], [1, 2, 3], [2, 0, 3]], 13: [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], 14: [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]] };
+function surface(j) {                                   // boundary faces of a solved mesh
+  const seen = new Map();
+  j.elements.forEach((n, ci) => TABLE[j.cell_types[ci]].forEach((f) => { const q = f.map((a) => n[a]), key = [...q].sort((a, b) => a - b).join(); if (seen.has(key)) seen.delete(key); else seen.set(key, { q, ci }); }));
+  return [...seen.values()].map(({ q, ci }) => ({ p: q.map((n) => j.nodes[n]), ci, c: [0, 1, 2].map((d) => j.elements[ci].reduce((a, n) => a + j.nodes[n][d] / j.elements[ci].length, 0)) }));
+}
+async function upload(file) {
+  uploadedMesh = ''; $('meshpath').textContent = ''; stale(); $('msg').textContent = 'Uploading mesh…';
+  const fd = new FormData(); fd.append('file', file, file.name || 'shape.msh');
+  const r = await fetch('/api/cfd/upload-mesh', { method: 'POST', body: fd });
+  const j = await r.json();
+  if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail));
+  uploadedMesh = j.path; $('meshpath').textContent = j.path; $('msg').textContent = '';
+}
+$('make').onclick = async () => {
+  try {
+    const m = makeMesh(); fields = null; bundle = null; $('view').value = '3d'; draw();
+    $('bcs').value = m.names.map((k) => k + '=' + (k === 'farfield' ? 'far' : k === 'side' || $('physics').value === 'inviscid' ? 'slip-wall' : 'adia-wall')).join('\n');
+    $('lim').value = 'none';
+    URL.revokeObjectURL && $('dl').href && URL.revokeObjectURL($('dl').href);
+    if (URL.createObjectURL) { $('dl').href = URL.createObjectURL(new Blob([m.text])); $('dl').hidden = false; }
+    await upload(new File([m.text], 'shape.msh'));
+    $('msg').textContent = 'Mesh created: ' + m.cells + ' cells. Drag to inspect, then Solve.';
+  } catch (e) { $('msg').textContent = e.message; }
+};
+// ---- sketch pad with grid and point snapping ----
+let order = [], held = null, corner = null;                 // order: points in the sequence added
+const dom = () => { const d = $('dom').value.trim().split(/\s+/).map(Number); return d.length === 3 && d.every((v) => v > 0) ? d : [3, 1, 1]; };
+const getPts = () => $('pts').value.split(';').map((q) => q.split(',').map(Number)).filter((q) => q.length === 2 && q.every(Number.isFinite));
+const getBox = () => { const b = $('box').value.trim().split(/\s+/).map(Number); return b.length === 6 && b.every(Number.isFinite) ? b : null; };
+function frame() {
+  const [L, W, H] = dom(), V = $('skmode').value === 'top' ? W : H, k = Math.min(860 / L, 260 / V);
+  return { L, V, H, W, k, px: (x, y) => [20 + x * k, 280 - y * k] };
+}
+function sketch() {
+  const cv = $('sk'), g = cv.getContext('2d'), F = frame(), top = $('skmode').value === 'top', step = Number($('snap').value);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  const line = (a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w || 1; g.beginPath(); g.moveTo(...F.px(...a)); g.lineTo(...F.px(...b)); g.stroke(); };
+  if (step > 0 && step * F.k >= 5) {
+    for (let x = 0; x <= F.L + 1e-9; x += step) line([x, 0], [x, F.V], '#e2e8f0');
+    for (let y = 0; y <= F.V + 1e-9; y += step) line([0, y], [F.L, y], '#e2e8f0');
+  }
+  [[[0, 0], [F.L, 0]], [[F.L, 0], [F.L, F.V]], [[F.L, F.V], [0, F.V]], [[0, F.V], [0, 0]]].forEach(([a, b]) => line(a, b, '#64748b'));
+  if (!top) line([0, 0.6 * F.H], [F.L, 0.6 * F.H], '#fca5a5');        // profile height limit
+  const b = getBox();
+  if (b) {
+    const [x, y] = F.px(b[0], top ? b[3] : b[5]), [x2, y2] = F.px(b[1], top ? b[2] : b[4]);
+    g.fillStyle = 'rgba(245,158,11,.35)'; g.fillRect(x, y, x2 - x, y2 - y);
+  }
+  if (!top && $('shape').value === 'custom') {
+    const p = getPts().sort((a, c) => a[0] - c[0]);
+    for (let i = 1; i < p.length; i++) line(p[i - 1], p[i], '#1d4ed8', 2);
+    g.fillStyle = '#1d4ed8';
+    p.forEach((q) => { const [x, y] = F.px(...q); g.fillRect(x - 4, y - 4, 8, 8); });
+  }
+}
+function at(e) {                                            // pointer -> snapped model point
+  const cv = $('sk'), r = cv.getBoundingClientRect(), z = r.width ? cv.width / r.width : 1, F = frame();
+  const m = [((e.clientX - r.left) * z - 20) / F.k, (280 - (e.clientY - r.top) * z) / F.k], step = Number($('snap').value);
+  const top = $('skmode').value === 'top', b = getBox();
+  const marks = e.altKey ? [] : top ? (b ? [[b[0], b[2]], [b[1], b[3]], [b[0], b[3]], [b[1], b[2]]] : [])
+    : [...getPts().filter((q) => !held || String(q) !== String(held)), ...(b ? [[b[0], b[4]], [b[1], b[5]], [b[0], b[5]], [b[1], b[4]]] : [])];
+  const near = marks.find((q) => Math.hypot(q[0] - m[0], q[1] - m[1]) * F.k < 9);
+  const snapped = near || (e.altKey || !(step > 0) ? m : m.map((v) => Math.round(v / step) * step));
+  const cap = $('skmode').value === 'pts' ? 0.6 * F.H : F.V;
+  return [Math.max(0, Math.min(F.L, snapped[0])), Math.max(0, Math.min(cap, snapped[1]))].map((v) => Math.round(v * 1e4) / 1e4);
+}
+function changed() {                                        // the mesh no longer matches the sketch
+  uploadedMesh = ''; $('meshpath').textContent = ''; stale(); $('msg').textContent = 'Sketch changed. Click Create mesh.'; sketch();
+}
+function setPts(p) { $('pts').value = [...p].sort((a, b) => a[0] - b[0]).map((q) => q.join(',')).join('; '); $('shape').value = 'custom'; changed(); }
+function setBox(a, c) {
+  const F = frame(), top = $('skmode').value === 'top', b = getBox() || [0, 0, 0, F.W / 2, 0, 0.3 * F.H], i = top ? 2 : 4;
+  b[0] = Math.min(a[0], c[0]); b[1] = Math.max(a[0], c[0]); b[i] = Math.min(a[1], c[1]); b[i + 1] = Math.max(a[1], c[1]);
+  $('box').value = b.map((v) => Math.round(v * 1e4) / 1e4).join(' '); changed();
+}
+$('sk').addEventListener('pointerdown', (e) => {
+  if (e.button === 2) return;
+  if ($('skmode').value !== 'pts') { corner = at(e); return; }
+  const F = frame(), q = at(e), pts = $('shape').value === 'custom' ? getPts() : [];
+  if ($('shape').value !== 'custom') order = [];
+  held = pts.find((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) * F.k < 9) || null;
+  if (!held) { held = q; order.push(String(q)); setPts([...pts, q]); }
+});
+$('sk').addEventListener('pointermove', (e) => {
+  const q = at(e); $('skpos').textContent = 'x ' + q[0] + ', ' + ($('skmode').value === 'top' ? 'y ' : 'z ') + q[1];
+  if (corner) { if (q[0] !== corner[0] && q[1] !== corner[1]) setBox(corner, q); return; }
+  if (!held || String(q) === String(held)) return;
+  const pts = getPts(), i = pts.findIndex((o) => String(o) === String(held));
+  if (i < 0) return;
+  order = order.map((k) => k === String(held) ? String(q) : k); pts[i] = q; held = q; setPts(pts);
+});
+addEventListener('pointerup', () => { held = null; corner = null; });
+$('sk').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if ($('skmode').value !== 'pts') return;
+  const F = frame(), q = at(e), pts = getPts(), i = pts.findIndex((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) * F.k < 9);
+  if (i >= 0) { pts.splice(i, 1); setPts(pts); }
+});
+$('skundo').onclick = () => {
+  const pts = getPts(); let i = -1;
+  while (i < 0 && order.length) { const k = order.pop(); i = pts.findIndex((o) => String(o) === k); }
+  if (pts.length) { pts.splice(i < 0 ? pts.length - 1 : i, 1); setPts(pts); }
+};
+$('skclear').onclick = () => { if ($('skmode').value === 'pts') { order = []; setPts([]); } else { $('box').value = ''; changed(); } };
+['skmode', 'snap', 'dom', 'pts', 'box', 'shape'].forEach((i) => $(i).addEventListener('input', sketch));
+sketch();
+
+function draw() {
+  const is3d = $('view').value === '3d', key = $('field').value;
+  if (bundle) delete bundle.result.faces3d;
+  if (is3d && faces.length) {
+    const polys = cfdCore.project3d(fields ? faces.map((f) => ({ p: f.p, c: f.c, v: fields[key][f.ci] })) : faces, az, el);
+    const label = fields ? key : '';
+    cfdCore.drawPolys($('cv'), polys, label);
+    if (bundle && polys.length <= 8000) { bundle.result.faces3d = polys; bundle.result.faces3dLabel = label; bundle.view = { field: key, streamlines: false }; }
+    return;
+  }
+  if (bundle && is3d && bundle.saved3d) { cfdCore.drawPolys($('cv'), bundle.saved3d, key); bundle.result.faces3d = bundle.saved3d; return; }
+  if (!bundle) return;
+  bundle.view = { field: $('field').value, streamlines: false };
+  cfdCore.renderResultFigure($('cv'), bundle.payload, bundle.result, { field: bundle.view.field, k: 1.15 });
+}
+function stale() { $('insert').disabled = true; }
+$('f').addEventListener('input', (e) => { if (e.target.id !== 'view') stale(); });
+$('field').addEventListener('change', draw);
+// List the mesh's named surfaces; types already entered for a name are kept.
+async function fillBoundaries(f) {
+  const section = ((await f.text()).split('$PhysicalNames')[1] || '').split('$EndPhysicalNames')[0];
+  const names = [...section.matchAll(/^2\s+\d+\s+"(.*)"\s*$/gm)].map((m) => m[1].toLowerCase());
+  if (!names.length) return;
+  const old = Object.fromEntries($('bcs').value.split('\n').map((l) => l.split('=').map((x) => x.trim())));
+  $('bcs').value = names.map((k) => k + '=' + (old[k] || (/far|inlet|outlet|inflow|outflow/.test(k) ? 'far' : 'slip-wall'))).join('\n');
+}
+$('mesh').addEventListener('change', async () => {
+  const f = $('mesh').files[0];
+  if (!f) return;
+  try {
+    faces = []; fields = null; bundle = null;
+    if (f.name.toLowerCase().endsWith('.msh')) await fillBoundaries(f);
+    await upload(f);
+  } catch (e) { $('msg').textContent = e.message; }
+});
+$('view').addEventListener('change', draw);
+let drag = null;
+$('cv').addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { drag = null; });
+$('cv').addEventListener('pointermove', (e) => {
+  if (!drag || $('view').value !== '3d') return;
+  az += (e.clientX - drag[0]) * 0.01; el = Math.max(-1.5, Math.min(1.5, el + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw();
+});
+$('solve').onclick = async () => {
+  stale(); $('solve').disabled = true; $('msg').textContent = 'Solving… this can take minutes.';
+  try {
+    const p = payload();
+    const r = await fetch('/api/cfd/solve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payload: p }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail));
+    const s = j.slice;
+    if (!s) throw new Error(j.warnings.join('; ') || 'no slice returned');
+    const last = j.convergence.history.at(-1) || {}, max = (a) => a.reduce((m, v) => Math.max(m, v), -Infinity);
+    s.three_d = true; s.status = 'ok';       // the worksheet block requires a status
+    s.caption = [['Solver', '3-D compressible, ' + p.physics + (p.turbulence ? ' (' + p.turbulence + ')' : '')],
+      ['Mesh file', p.mesh], ['Cells', String(j.elements.length)],
+      ['Conditions', 'Mach ' + p.mach + ', angle of attack ' + p.aoa_deg + '°' + (p.reynolds ? ', Re ' + p.reynolds : '')],
+      ['Boundaries', $('bcs').value.trim().split('\n').join(', ')],
+      ['Convergence', 'converged: residual ' + Number(last.residual).toExponential(2) + ' after ' + last.iteration + ' iterations', 'ok'],
+      ['Peak Mach', cfdCore.fmt(max(j.fields.mach))], ['Figure', 'slice ' + s.axis + ' = ' + cfdCore.fmt(s.value)],
+      ...j.warnings.map((w) => ['Warning', w, 'warn']),
+      ['Units', 'Non-dimensional: free-stream density 1, speed = Mach, pressure 1/gamma', 'units'],
+      ['Disclaimer', 'Independently verify. Residual convergence is not mesh convergence.', 'verify']];
+    const ui = {}; IDS.forEach((i) => { ui[i] = i === 'mesh' ? uploadedMesh : $(i).value; });
+    bundle = { engine: 'cfd', payload: p, result: s, ui };
+    faces = surface(j); fields = j.fields;
+    draw(); $('msg').textContent = ''; $('insert').disabled = false;
+  } catch (e) { $('msg').textContent = e.message; }
+  $('solve').disabled = false;
+};
+function load(b) {
+  bundle = b; faces = []; fields = null; b.saved3d = b.result.faces3d;
+  if (b.result.three_d) b.result.status = 'ok';   // repairs blocks saved without it
+  IDS.forEach((i) => { if (i !== 'mesh' && b.ui && b.ui[i] !== undefined) $(i).value = b.ui[i]; });
+  if (b.ui && b.ui.mesh) { uploadedMesh = b.ui.mesh; $('meshpath').textContent = b.ui.mesh; }
+  $('field').value = (b.view || {}).field || 'mach';
+  draw(); sketch(); $('insert').disabled = false;
+}
+fetch('/api/cfd/limits').then((r) => r.json()).then((l) => {
+  if (!l['3d'].available) { $('msg').textContent = 'Solver not found. Set PYHANEU_BIN and restart LaMaTH.'; $('solve').disabled = true; }
+});
+if (EMBED) {
+  $('insert').hidden = $('close').hidden = false;
+  $('insert').onclick = () => parent.postMessage({ type: 'cfd-insert', bundle }, location.origin);
+  $('close').onclick = () => parent.postMessage({ type: 'cfd-close' }, location.origin);
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== parent || (e.data || {}).type !== 'cfd-load') return;
+    load(e.data.bundle);
+  });
+  parent.postMessage({ type: 'cfd-ready' }, location.origin);
+}
+</script></body></html>

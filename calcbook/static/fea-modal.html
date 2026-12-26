@@ -1,0 +1,225 @@
+<!-- fea-modal.html — the FEA editor's DOM, without the standalone page
+     chrome (topbar, banner). Loaded into #fea-modal by worksheet.html
+     and by fea.html via fetch() on DOMContentLoaded, so there is one
+     source of truth for the editor's markup and two shells around it.
+
+     All ids are the ones fea-editor.js already expects. Do not rename
+     them here without renaming the corresponding getElementById call in
+     fea-editor.js. fea-editor.js's initFeaEditor(root) scopes every
+     lookup to `root`, so the ids must be unique within the fragment,
+     not within the page. -->
+<div class="fea-layout layout">
+
+  <!-- Fixed header. Reset / Close live here so they are reachable no
+       matter how tall the side pane grows. The Kind selector is here
+       too, because switching kind is a modal-level action that clears
+       the BCs; it does not belong in the scrolling side pane. -->
+  <header class="fea-head">
+    <h2>Finite-element model</h2>
+    <label class="kind-bar" style="margin:0;">
+      <span style="font-size:0.78rem;color:#475569;">Kind</span>
+      <select id="sel-kind" aria-label="Analysis kind" style="font:inherit;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px;">
+        <option value="elasticity">elasticity</option>
+        <option value="conduction">conduction</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <button type="button" class="tb-btn" id="btn-reset" title="Clear the model, mesh and all boundary conditions">Reset</button>
+    <button type="button" class="tb-btn" id="btn-close-fea" title="Close the editor without inserting">Close</button>
+  </header>
+
+  <section class="pane canvas-pane" aria-label="Model canvas">
+    <div class="canvas-toolbar" id="sketch-tools">
+      <button id="btn-poly" aria-pressed="true" aria-label="Draw a polygon">Polygon</button>
+      <button id="btn-rect" aria-pressed="false" aria-label="Draw a rectangle">Rectangle</button>
+      <button id="btn-clear" aria-label="Clear the model and all conditions">Clear</button>
+      <div class="refine-wrap">
+        <label for="inp-refine">refine</label>
+        <input id="inp-refine" type="range" min="0" max="6" step="1" value="2"
+               aria-label="Mesh refinement level from 0 to 6">
+        <span id="refine-value">2</span>
+      </div>
+      <button id="btn-mesh" class="primary" aria-label="Generate the finite-element mesh">Mesh</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="canvas" tabindex="0" role="application"
+        aria-label="Model canvas. In Sketch mode, click to place a vertex, drag a vertex to move it, or drag to draw a rectangle. In Conditions mode, click an edge to select it; arrow keys cycle edges. In Results mode, click a node or triangle to inspect it."></canvas>
+      <div class="hint" id="canvas-hint">Click to place the first vertex, or choose Rectangle</div>
+
+      <div class="palette" id="palette" role="dialog" aria-label="Boundary condition editor" hidden>
+        <button class="palette-close" id="btn-close-pal" aria-label="Close boundary condition editor">×</button>
+        <div class="palette-title" id="pal-edge-name">Edge</div>
+        <div class="segmented" id="pal-types" role="radiogroup" aria-label="Boundary condition type"></div>
+        <div class="pal-body" id="pal-body"></div>
+        <div class="pal-footer">
+          <button id="btn-clear-bc" class="danger"
+                  aria-label="Clear the boundary condition on this edge">Clear edge</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-legend" id="results-legend" hidden>
+      <span id="res-min">—</span>
+      <div class="ramp-wrap">
+        <canvas id="res-ramp" width="300" height="14" aria-hidden="true"></canvas>
+        <div class="ramp-tick" id="res-tick" hidden></div>
+      </div>
+      <span id="res-max">—</span>
+    </div>
+  </section>
+
+  <aside class="pane side-pane" aria-label="Controls and legend">
+
+    <!-- Boundary conditions. Always visible: a live list of every set
+         BC at the top, and an editor below for the currently-picked
+         edge. The list is what makes "did my pin take?" a one-glance
+         question, and it replaces the previous design where the list
+         lived under a "Legend" heading and the editor was a hidden
+         palette triggered by a canvas click. -->
+    <section class="side-section" id="bc-editor">
+      <h2>Boundary conditions</h2>
+
+      <!-- Live list of every set BC. Rows are clickable (select that
+           edge in the editor below) and have a remove button. -->
+      <ul id="bc-list" class="bc-list" aria-label="Applied boundary conditions"></ul>
+      <p class="bc-empty" id="bc-empty">No boundary conditions yet. Use the editor below to add one.</p>
+
+      <hr class="bc-rule">
+
+      <label class="bc-row">
+        <span>Edge</span>
+        <select id="bc-edge" aria-label="Edge to edit"></select>
+      </label>
+
+      <div class="segmented bc-types" id="bc-types" role="radiogroup"
+           aria-label="Boundary condition type"></div>
+
+      <div id="bc-fields" class="bc-fields"></div>
+
+      <div class="bc-actions">
+        <button type="button" class="tb-btn tb-btn-primary" id="bc-apply">Apply</button>
+        <button type="button" class="tb-btn" id="bc-clear"
+                title="Remove the boundary condition on this edge">Clear edge BC</button>
+      </div>
+      <div class="bc-hint" id="bc-hint"></div>
+    </section>
+
+    <!-- The old Legend list is gone. #legend-list / #legend-empty are
+         still referenced by the editor for back-compat; the editor no
+         longer shows a separate list, so the two are empty by design. -->
+    <section class="side-section" hidden>
+      <ul id="legend-list" class="legend-list" aria-hidden="true"></ul>
+      <p class="legend-empty" id="legend-empty" aria-hidden="true"></p>
+    </section>
+
+    <section class="side-section">
+      <h2>Material</h2>
+      <div id="mat-elasticity">
+        <div class="inline">
+          <label>E <input id="inp-E" type="number" step="any" value="1000" aria-label="Young's modulus"></label>
+          <label>ν <input id="inp-nu" type="number" step="any" value="0.3" aria-label="Poisson ratio"></label>
+        </div>
+        <label>plane
+          <select id="inp-plane" aria-label="Plane assumption">
+            <option value="plane_stress">plane stress</option>
+            <option value="plane_strain">plane strain</option>
+          </select>
+        </label>
+      </div>
+      <div id="mat-conduction" hidden>
+        <label>k <input id="inp-k" type="number" step="any" value="1" aria-label="Thermal conductivity"></label>
+      </div>
+    </section>
+
+    <!-- Model & check panel (spec §B). All fields read from the engine
+         response, not recomputed in the DOM. -->
+    <section class="side-section" id="model-check-panel">
+      <h2>Model &amp; check</h2>
+      <div id="mc-element-type" class="mc-note">P1 (linear) triangles — suitable for membrane / plane stress and strain, not for bending.</div>
+      <div id="mc-mesh" class="mc-note">— nodes, — triangles, — DOF</div>
+      <div id="mc-material" class="mc-note">—</div>
+      <div id="mc-boundary" class="mc-note">No boundary conditions yet.</div>
+      <div id="mc-reactions" class="mc-note" hidden>
+        <div class="mc-sub">Reactions</div>
+        <div id="mc-reaction-sum">—</div>
+        <div id="mc-reaction-rows" class="mc-rows"></div>
+      </div>
+      <div id="mc-residual" class="mc-note">Solve first.</div>
+      <div class="mc-sub">Verification</div>
+      <div id="mc-verify" class="mc-note">Solve first.</div>
+      <div class="mc-sub">Error estimate</div>
+      <div id="mc-estimator" class="mc-note">Solve first.</div>
+      <div class="mc-sub">Mesh study</div>
+      <div class="inline" style="gap:6px;align-items:center;">
+        <label>refinements
+          <select id="study-levels" aria-label="Number of midpoint refinements to run">
+            <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          </select>
+        </label>
+        <button type="button" class="tb-btn" id="btn-study"
+                title="Solve this model on the stored mesh and on successive midpoint refinements of it">Run mesh study</button>
+      </div>
+      <div class="inline" style="gap:6px;align-items:center;margin-top:4px;">
+        <button type="button" class="tb-btn" id="btn-adaptive"
+                title="Run uniform and adaptive refinement to the same DOF and compare them (elasticity)">Compare adaptive refinement</button>
+      </div>
+      <div id="mc-adaptive" class="mc-note" hidden></div>
+      <canvas id="mc-adaptive-plot" width="320" height="220" hidden aria-label="Adaptive versus uniform refinement" style="max-width:100%;"></canvas>
+      <canvas id="mc-adaptive-mesh" width="320" height="240" hidden aria-label="Final adaptive mesh" style="max-width:100%;"></canvas>
+      <div id="mc-study" class="mc-note">Solve first.</div>
+      <canvas id="mc-study-plot" width="320" height="200" hidden aria-label="Mesh-refinement study plot" style="max-width:100%;"></canvas>
+      <div id="mc-units" class="mc-note" style="border-left:3px solid #b45309;padding-left:6px;color:#78350f;">
+        Dimensionless: no unit conversion is applied. E, loads, coordinates and displacements are used as typed
+        and must already be in one consistent unit system.
+      </div>
+      <label class="mc-mag">Deformation × <input id="inp-mag" type="range" min="1" max="1000" step="1" value="1" aria-label="Deformation magnification, render-only"></label>
+      <button type="button" class="tb-btn" id="btn-mag-auto" title="Pick a magnification so the largest displacement is about 8% of the model size">Auto ×</button>
+      <div id="mc-mag-caption" class="mc-caption">deformation shown at ×1 (undeformed geometry)</div>
+      <label class="mc-qty">Colour by
+        <select id="inp-colour" aria-label="Colour quantity">
+          <option value="u_mag" selected>|u|</option>
+          <option value="u_x">u_x</option>
+          <option value="u_y">u_y</option>
+          <option value="zz" disabled>ZZ error density</option>
+          <option value="zz_contrib" disabled>ZZ error contribution (marking)</option>
+          <option value="T" disabled>T</option>
+        </select>
+      </label>
+      <div id="mc-legend-label" class="mc-caption">|u| [–]</div>
+      <label class="mc-chk"><input id="chk-reaction-arrows" type="checkbox" checked> Reaction arrows</label>
+      <div class="mc-sign">Positive pressure is compressive (pushes into the surface); traction (tx, ty) is the stress the surface applies to the body.</div>
+    </section>
+
+
+
+    <section class="side-section downloads">
+      <button id="btn-dl-payload" aria-label="Download the payload as JSON">Payload JSON</button>
+      <button id="btn-dl-result" aria-label="Download the result as JSON">Result JSON</button>
+    </section>
+
+    <!-- Quick actions: always visible, always enabled where it makes
+         sense. Reset clears the model; Delete edge clears the selected
+         BC without clearing the model. -->
+    <section class="side-section">
+      <h2>Quick actions</h2>
+      <div class="side-quick">
+        <button type="button" class="tb-btn" id="btn-clear-bc-always"
+                title="Clear the boundary condition on the selected edge">Delete edge BC</button>
+        <button type="button" class="tb-btn tb-btn-danger" id="btn-reset-2"
+                title="Clear the model, mesh and all BCs">Reset model</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Fixed footer. Solve and Insert are the two actions that finish
+       the workflow, so they are pinned to the bottom of the modal. The
+       error line is a sibling inside the footer, not inside the side
+       pane, so a long error does not push the buttons off-screen. -->
+  <footer class="fea-foot">
+    <button id="btn-solve" class="solve" aria-label="Solve the model" disabled>Solve</button>
+    <button id="btn-insert-fea" class="solve insert" aria-label="Insert result into worksheet" disabled>Insert result</button>
+    <button type="button" class="tb-btn close" id="btn-close-fea-2" title="Close the editor without inserting">Close</button>
+    <div class="err" id="solve-error" role="alert" hidden></div>
+  </footer>
+</div>

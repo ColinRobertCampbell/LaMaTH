@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Release source archives: keep only README and LICENSE
+* export-ignore
+README.md -export-ignore
+LICENSE -export-ignore

@@ -1,0 +1,68 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Build artifacts
+build/
+dist/
+*.patch
+
+# Environment / secrets
+.env
+
+# IDE / OS
+.idea/
+.DS_Store
+
+# Build
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.pyc,
+.pytest_cache/
+.ruff_cache/
+.venv-build/
+.venv-pack/
+*.spec
+probe.ps1
+update_stats.py
+make_dist.cmd
+# .gitignore
+backups/
+audit.sqlite
+backup-signing-key.pem
+scratch_*.py
+*.patch
+.coverage
+coverage.xml
+*.crdownload
+dist.ps1
+_How2GithubPush.txt
+build_windows.cmd
+build_single.cmd
+build_single.py
+*.ps1
+backup/
+*.bak
+*.pfx
+.env
+
+backup/
+*.bak
+*.old
+.Colin.txt
+<backup-folder>/
+
+.venv*/
+PyBaram/
+pyBaram/
+LaMaTH_*/
+*.pem
+*.key

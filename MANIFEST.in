@@ -1,0 +1,8 @@
+# The application's licence and legal documents ship inside the package at
+# calcbook/legal/ and are picked up by [tool.setuptools.package-data] in
+# pyproject.toml:
+#     "calcbook.legal" = ["LICENSE", "*.md"]
+# They therefore do NOT need to be listed here. Listing them at the repo
+# root only produces "no files found" warnings, because the repo root has
+# no such files.
+include LICENSE

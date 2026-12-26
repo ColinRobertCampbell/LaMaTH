@@ -1,0 +1,952 @@
+{
+  "schemaVersion": 2,
+  "title": "LaMaTH — complete syntax tour",
+  "settings": {
+    "unitProfile": "engineering-metric",
+    "pagination": "automatic"
+  },
+  "symbols": {},
+  "scenarios": [
+    {
+      "name": "min",
+      "description": "Lower-bound service case"
+    },
+    {
+      "name": "max",
+      "description": "Upper-bound service case"
+    }
+  ],
+  "activeScenario": "",
+  "blocks": [
+    {
+      "id": "b1",
+      "raw": "# LaMaTH — complete syntax tour"
+    },
+    {
+      "id": "b2",
+      "raw": "' Every feature in one sheet. Numbers are illustrative. Each section is a single readable block, evaluated live."
+    },
+    {
+      "id": "b3",
+      "raw": "> Calculation aid only — not a design check, code-compliance statement, or safety assessment. Independently verify every result."
+    },
+    {
+      "id": "b5",
+      "raw": "## 1. Units, display profiles, and per-line overrides"
+    },
+    {
+      "id": "b6",
+      "raw": "r_c : 2.5 m"
+    },
+    {
+      "id": "b7",
+      "raw": "area_c : pi * r_c^2"
+    },
+    {
+      "id": "b8",
+      "raw": "area_c ="
+    },
+    {
+      "id": "b9",
+      "raw": "area_c -> mm^2"
+    },
+    {
+      "id": "b10",
+      "raw": "' Toolbar Units dropdown switches every role: engineering-metric (mm, kN, MPa), si-base (m, N, Pa), uscs (in, lbf, psi), cgs (cm, dyne, Ba). Per-line `-> unit` wins over the profile; hover a result and click the unit badge to set one without retyping."
+    },
+    {
+      "id": "b11",
+      "raw": "' Custom units register for the process lifetime; redefining with a different expression is an error, so a sheet cannot silently change what an existing number means. A unit definition must be evaluated before the first line that uses it."
+    },
+    {
+      "id": "b12",
+      "raw": "unit kip : 1000 lbf"
+    },
+    {
+      "id": "b13",
+      "raw": "P_k : 5 kip"
+    },
+    {
+      "id": "b14",
+      "raw": "P_k -> kN"
+    },
+    {
+      "id": "b15",
+      "raw": "unit rpm : rad/s"
+    },
+    {
+      "id": "b16",
+      "raw": "omega_m : 3000 rpm"
+    },
+    {
+      "id": "b17",
+      "raw": "omega_m -> rad/s"
+    },
+    {
+      "id": "b19",
+      "raw": "## 2. Programming constructs"
+    },
+    {
+      "id": "b20",
+      "raw": "sign_of(n) : if(n < 0, -1, if(n == 0, 0, 1))"
+    },
+    {
+      "id": "b21",
+      "raw": "sign_of(-3) ="
+    },
+    {
+      "id": "b22",
+      "raw": "sq_list : for(i, 1, 5, i^2)"
+    },
+    {
+      "id": "b23",
+      "raw": "sq_list ="
+    },
+    {
+      "id": "b24",
+      "raw": "sq_steps : for(i, 0, 10, 2, i^2)"
+    },
+    {
+      "id": "b25",
+      "raw": "sq_steps ="
+    },
+    {
+      "id": "b26",
+      "raw": "tagged_len : for(i, 1, 3, i * 1 m)"
+    },
+    {
+      "id": "b27",
+      "raw": "tagged_len ="
+    },
+    {
+      "id": "b28",
+      "raw": "sqrt2_it : while(gg, 2, abs(gg*gg - 2) > 1e-12, (gg + 2/gg)/2)"
+    },
+    {
+      "id": "b29",
+      "raw": "sqrt2_it ="
+    },
+    {
+      "id": "b30",
+      "raw": "abs_x(x) : if(x < 0, return(-x), x)"
+    },
+    {
+      "id": "b31",
+      "raw": "abs_x(-7) ="
+    },
+    {
+      "id": "b32",
+      "raw": "' `for`/`while` stop with an error after 999 iterations. `return()` unwinds through enclosing `if`/`for`/`while`. No multi-statement function bodies, no early `break`/`continue`."
+    },
+    {
+      "id": "b34",
+      "raw": "## 3. Calculus and algebra"
+    },
+    {
+      "id": "b35",
+      "raw": "poly_cubic : x^3 - 3*x + 1"
+    },
+    {
+      "id": "b36",
+      "raw": "dpoly_cubic : diff(poly_cubic, x)"
+    },
+    {
+      "id": "b37",
+      "raw": "dpoly_cubic ="
+    },
+    {
+      "id": "b38",
+      "raw": "int_poly_cubic : integrate(poly_cubic, x)"
+    },
+    {
+      "id": "b39",
+      "raw": "int_poly_cubic ="
+    },
+    {
+      "id": "b40",
+      "raw": "roots_q : solve(x^2 - 5*x + 6)"
+    },
+    {
+      "id": "b41",
+      "raw": "roots_q ="
+    },
+    {
+      "id": "b42",
+      "raw": "expanded_c : expand((x + 1)^3)"
+    },
+    {
+      "id": "b43",
+      "raw": "expanded_c ="
+    },
+    {
+      "id": "b44",
+      "raw": "factored_c : factor(x^2 - 1)"
+    },
+    {
+      "id": "b45",
+      "raw": "factored_c ="
+    },
+    {
+      "id": "b46",
+      "raw": "simplified_c : simplify((x^2 - 1)/(x - 1))"
+    },
+    {
+      "id": "b47",
+      "raw": "simplified_c ="
+    },
+    {
+      "id": "b48",
+      "raw": "lim_sinc : limit(sin(x)/x, x, 0)"
+    },
+    {
+      "id": "b49",
+      "raw": "lim_sinc ="
+    },
+    {
+      "id": "b50",
+      "raw": "nsqrt2 : nsolve(x^2 - 2, x, 1)"
+    },
+    {
+      "id": "b51",
+      "raw": "nsqrt2 ="
+    },
+    {
+      "id": "b53",
+      "raw": "## 4. Linear algebra"
+    },
+    {
+      "id": "b54",
+      "raw": "A_mat : [[2, 1, 0], [1, 3, 1], [0, 1, 2]]"
+    },
+    {
+      "id": "b55",
+      "raw": "A_mat ="
+    },
+    {
+      "id": "b56",
+      "raw": "det(A_mat) ="
+    },
+    {
+      "id": "b57",
+      "raw": "inv(A_mat) ="
+    },
+    {
+      "id": "b58",
+      "raw": "transpose(A_mat) ="
+    },
+    {
+      "id": "b59",
+      "raw": "trace(A_mat) ="
+    },
+    {
+      "id": "b60",
+      "raw": "rank(A_mat) ="
+    },
+    {
+      "id": "b61",
+      "raw": "I[] ="
+    },
+    {
+      "id": "b62",
+      "raw": "u_vec : [1, 2, 3]"
+    },
+    {
+      "id": "b63",
+      "raw": "dot(u_vec, u_vec) ="
+    },
+    {
+      "id": "b64",
+      "raw": "cross(u_vec, [1, 0, 0]) ="
+    },
+    {
+      "id": "b65",
+      "raw": "norm(u_vec) ="
+    },
+    {
+      "id": "b66",
+      "raw": "A_mat[0, 1] ="
+    },
+    {
+      "id": "b67",
+      "raw": "' Paste a tab-separated grid from Excel into a line and it becomes a matrix literal. Matrix elements must be dimensionless; attach units to the result, e.g. F_vec : A_mat[] * N."
+    },
+    {
+      "id": "b69",
+      "raw": "## 5. Complex numbers"
+    },
+    {
+      "id": "b70",
+      "raw": "z_i : sqrt(-1)"
+    },
+    {
+      "id": "b71",
+      "raw": "z_i ="
+    },
+    {
+      "id": "b72",
+      "raw": "w_c : (2 + 3j) * (1 - 1j)"
+    },
+    {
+      "id": "b73",
+      "raw": "w_c ="
+    },
+    {
+      "id": "b74",
+      "raw": "re(w_c) ="
+    },
+    {
+      "id": "b75",
+      "raw": "im(w_c) ="
+    },
+    {
+      "id": "b76",
+      "raw": "abs(w_c) ="
+    },
+    {
+      "id": "b77",
+      "raw": "arg(w_c) ="
+    },
+    {
+      "id": "b78",
+      "raw": "conj(w_c) ="
+    },
+    {
+      "id": "b79",
+      "raw": "' sqrt(-1) returns 0+1i exactly; the real part is not 6.1e-17. A complex value has no order, so comparisons and `if()` conditions must be real."
+    },
+    {
+      "id": "b81",
+      "raw": "## 6. Solve blocks, optimization, and ODEs"
+    },
+    {
+      "id": "b82",
+      "raw": "p_x : 1"
+    },
+    {
+      "id": "b83",
+      "raw": "p_y : 1"
+    },
+    {
+      "id": "b84",
+      "raw": "Given"
+    },
+    {
+      "id": "b85",
+      "raw": "p_x^2 + p_y^2 == 4"
+    },
+    {
+      "id": "b86",
+      "raw": "p_x - p_y == 0"
+    },
+    {
+      "id": "b87",
+      "raw": "sol_xy : find(p_x, p_y)"
+    },
+    {
+      "id": "b88",
+      "raw": "sol_xy ="
+    },
+    {
+      "id": "b89",
+      "raw": "e_x : 1"
+    },
+    {
+      "id": "b90",
+      "raw": "e_y : 1"
+    },
+    {
+      "id": "b91",
+      "raw": "Given"
+    },
+    {
+      "id": "b92",
+      "raw": "e_x + e_y == 1"
+    },
+    {
+      "id": "b93",
+      "raw": "m_err : minerr(e_x)"
+    },
+    {
+      "id": "b94",
+      "raw": "m_err ="
+    },
+    {
+      "id": "b95",
+      "raw": "ERR ="
+    },
+    {
+      "id": "b96",
+      "raw": "obj_fn(x, y) : x^2 + y^2"
+    },
+    {
+      "id": "b97",
+      "raw": "o_x : 1"
+    },
+    {
+      "id": "b98",
+      "raw": "o_y : 1"
+    },
+    {
+      "id": "b99",
+      "raw": "Given"
+    },
+    {
+      "id": "b100",
+      "raw": "o_x + o_y == 1"
+    },
+    {
+      "id": "b101",
+      "raw": "m_opt : minimize(obj_fn, o_x, o_y)"
+    },
+    {
+      "id": "b102",
+      "raw": "m_opt ="
+    },
+    {
+      "id": "b103",
+      "raw": "D_sys(t, yy) : [-0.5 * yy[0]]"
+    },
+    {
+      "id": "b104",
+      "raw": "y_init : [1]"
+    },
+    {
+      "id": "b105",
+      "raw": "S_tab : rkfixed(y_init, 0, 10, 100, D_sys)"
+    },
+    {
+      "id": "b106",
+      "raw": "S_tab[100, 1] ="
+    },
+    {
+      "id": "b107",
+      "raw": "exp(-5) ="
+    },
+    {
+      "id": "b108",
+      "raw": "Given"
+    },
+    {
+      "id": "b109",
+      "raw": "yy2''(t) + 4*yy2(t) == 0"
+    },
+    {
+      "id": "b110",
+      "raw": "yy2(0) == 1"
+    },
+    {
+      "id": "b111",
+      "raw": "yy2'(0) == 0"
+    },
+    {
+      "id": "b112",
+      "raw": "Y2 : odesolve(t, 2)"
+    },
+    {
+      "id": "b113",
+      "raw": "Y2(1.5) ="
+    },
+    {
+      "id": "b114",
+      "raw": "' `find` accepts a root when every constraint is satisfied to 1e-8 relative. `minerr` never fails on a non-zero residual; `ERR` holds the root-sum-square residual. `minimize`/`maximize` use SLSQP at ftol 1e-12 — about six correct digits. ODEs are dimensionless; index-1 DAEs work; unknowns may not use delays."
+    },
+    {
+      "id": "b116",
+      "raw": "## 7. Data analysis — regression, statistics, fitting, smoothing"
+    },
+    {
+      "id": "b117",
+      "raw": "xs_d : [1, 2, 3, 4, 5]"
+    },
+    {
+      "id": "b118",
+      "raw": "ys_d : [2.1, 3.9, 6.2, 8.1, 9.9]"
+    },
+    {
+      "id": "b119",
+      "raw": "mean(xs_d) ="
+    },
+    {
+      "id": "b120",
+      "raw": "median(xs_d) ="
+    },
+    {
+      "id": "b121",
+      "raw": "stdev(ys_d) ="
+    },
+    {
+      "id": "b122",
+      "raw": "histogram(xs_d, 3) ="
+    },
+    {
+      "id": "b123",
+      "raw": "slope(ys_d, xs_d) ="
+    },
+    {
+      "id": "b124",
+      "raw": "intercept(ys_d, xs_d) ="
+    },
+    {
+      "id": "b125",
+      "raw": "regress(ys_d, xs_d) ="
+    },
+    {
+      "id": "b126",
+      "raw": "polyfit(ys_d, xs_d, 2) ="
+    },
+    {
+      "id": "b127",
+      "raw": "interp(2.5, xs_d, ys_d) ="
+    },
+    {
+      "id": "b128",
+      "raw": "spline(2.5, xs_d, ys_d) ="
+    },
+    {
+      "id": "b129",
+      "raw": "pchip(2.5, xs_d, ys_d) ="
+    },
+    {
+      "id": "b130",
+      "raw": "fit(ys_d, xs_d, \"linear\", 2) ="
+    },
+    {
+      "id": "b131",
+      "raw": "fit_exp([1, 2, 4], [0, 1, 2]) ="
+    },
+    {
+      "id": "b132",
+      "raw": "fit_power([1, 2, 4], [1, 2, 3]) ="
+    },
+    {
+      "id": "b133",
+      "raw": "fit_log([1, 2, 4], [1, 2, 3]) ="
+    },
+    {
+      "id": "b134",
+      "raw": "smooth(ys_d, 3, 0) ="
+    },
+    {
+      "id": "b135",
+      "raw": "' Analysis functions are dimensionless: normalise before calling. A slope from N against mm has no unit label the engine can infer; normalise, regress, then attach the unit you intend. exp/power fits minimise error in log space."
+    },
+    {
+      "id": "b137",
+      "raw": "## 8. Signal processing"
+    },
+    {
+      "id": "b138",
+      "raw": "sig_v : [1, 0, -1, 0, 1, 0, -1, 0]"
+    },
+    {
+      "id": "b139",
+      "raw": "abs(fft(sig_v)) ="
+    },
+    {
+      "id": "b140",
+      "raw": "ifft(fft(sig_v)) ="
+    },
+    {
+      "id": "b141",
+      "raw": "fftfreq(8, 0.001) ="
+    },
+    {
+      "id": "b142",
+      "raw": "convolve([1, 2, 3], [1, 1]) ="
+    },
+    {
+      "id": "b143",
+      "raw": "filter([0.5, 0.5], [1], [1, 2, 3, 4]) ="
+    },
+    {
+      "id": "b144",
+      "raw": "lowpass(for(i, 0, 19, sin(31.4159 * i / 100)), 2, 10, 4) ="
+    },
+    {
+      "id": "b145",
+      "raw": "bandpass(for(i, 0, 39, sin(31.4159 * i / 100)), 2, 5, 20, 4) ="
+    },
+    {
+      "id": "b147",
+      "raw": "## 9. Special functions, probability, number theory, finance"
+    },
+    {
+      "id": "b148",
+      "raw": "jv(0, 2.5) ="
+    },
+    {
+      "id": "b149",
+      "raw": "iv(1, 1.5) ="
+    },
+    {
+      "id": "b150",
+      "raw": "norm_pdf(0, 0, 1) ="
+    },
+    {
+      "id": "b151",
+      "raw": "norm_cdf(1.96, 0, 1) ="
+    },
+    {
+      "id": "b152",
+      "raw": "norm_inv(0.975, 0, 1) ="
+    },
+    {
+      "id": "b153",
+      "raw": "binom_pmf(2, 5, 0.5) ="
+    },
+    {
+      "id": "b154",
+      "raw": "binom_cdf(2, 5, 0.5) ="
+    },
+    {
+      "id": "b155",
+      "raw": "poisson_pmf(3, 2) ="
+    },
+    {
+      "id": "b156",
+      "raw": "poisson_cdf(3, 2) ="
+    },
+    {
+      "id": "b157",
+      "raw": "gcd(84, 132, 168) ="
+    },
+    {
+      "id": "b158",
+      "raw": "lcm(4, 6, 10) ="
+    },
+    {
+      "id": "b159",
+      "raw": "primes(30) ="
+    },
+    {
+      "id": "b160",
+      "raw": "isprime(7919) ="
+    },
+    {
+      "id": "b161",
+      "raw": "fv(0.05, 10, -100, 0, 0) ="
+    },
+    {
+      "id": "b162",
+      "raw": "pv(0.05, 10, -100, 0, 0) ="
+    },
+    {
+      "id": "b163",
+      "raw": "npv(0.1, [-100, 60, 60]) ="
+    },
+    {
+      "id": "b164",
+      "raw": "irr([-100, 60, 60]) ="
+    },
+    {
+      "id": "b165",
+      "raw": "' Finance sign convention: outflows negative. NPV's first cash flow is at t = 0 (Excel starts at t = 1). `norm` stays the matrix norm; the probability helpers are `norm_pdf`/`norm_cdf`/`norm_inv`."
+    },
+    {
+      "id": "b167",
+      "raw": "## 10. Plotting — every kind, fit overlays, toggles"
+    },
+    {
+      "id": "b168",
+      "raw": "plot(x^2, xmin=-3, xmax=3, title=\"Parabola\", xlabel=\"x\", ylabel=\"y\", grid=\"on\", legend=\"on\")"
+    },
+    {
+      "id": "b170",
+      "raw": "plot(sin(x), cos(x), xmin=-6.283, xmax=6.283, labels=\"sin|cos\", colors=\"#1d4ed8|#b91c1c\", linestyles=\"-|--\", annotate=\"hline:0:axis; crossx:0\")"
+    },
+    {
+      "id": "b171",
+      "raw": "plot(sin(x)/x, xmin=-20, xmax=20, xlabel=\"x\", ylabel=\"sinc(x)\")"
+    },
+    {
+      "id": "b172",
+      "raw": "plot(r_c, title=\"Polar: r_c as constant radius\", kind=\"polar\", xmin=0, xmax=360, deg=\"true\")"
+    },
+    {
+      "id": "b173",
+      "raw": "plot(x^2 - y^2, kind=\"contour\", vars=\"x,y\", xmin=-2, xmax=2, ymin=-2, ymax=2, nlevels=12, cmap=\"viridis\")"
+    },
+    {
+      "id": "b174",
+      "raw": "plot(sin(x)*cos(y), kind=\"surface\", vars=\"x,y\", xmin=-3, xmax=3, ymin=-3, ymax=3, samples=60, elev=30, azim=-60, cmap=\"viridis\")"
+    },
+    {
+      "id": "b175",
+      "raw": "plot(S_tab, title=\"rkfixed solution\", xlabel=\"t\", ylabel=\"y\")"
+    },
+    {
+      "id": "b176",
+      "raw": "plot(Y2(t), title=\"odesolve solution\", xlabel=\"t\", ylabel=\"y\")"
+    },
+    {
+      "id": "b177",
+      "raw": "plot([cos(s_par), sin(s_par), s_par], kind=\"line3d\", xmin=0, xmax=6.283, title=\"Helix\")"
+    },
+    {
+      "id": "b178",
+      "raw": "' Click a rendered graph to edit title, labels, ranges, fit, and kind — the plot(…) text updates. Hover any line and click 📈 for a one-click graph of its expression. PDF/SVG/PNG export per chart via /api/plot/export; the chart JSON spec round-trips in saved worksheets."
+    },
+    {
+      "id": "b180",
+      "raw": "## 11. Publication-quality charts — per-series styling, annotations, export"
+    },
+    {
+      "id": "b181",
+      "raw": "plot(sin(x), cos(x), xmin=-6.283, xmax=6.283, style=\"publication\", size=\"double\", labels=\"sin|cos\", colors=\"#1d4ed8|#b91c1c\", linewidths=\"1.5|1\", markers=\"|o\", annotate=\"hline:0:axis; crossx:0; point:1.5708:1:peak\")"
+    },
+    {
+      "id": "b182",
+      "raw": "' `style=\"publication\"` → serif fonts, inward ticks, minor ticks, 300 dpi, single-column size unless `size=` is given. `size=\"single|double|WxH\"` in inches. `annotate=` items are `;`-separated: `point:X:Y[:text]`, `hline:Y[:text]`, `vline:X[:text]`, `crossx[:LEVEL[:text]]`, `crossy[:LEVEL[:text]]`."
+    },
+    {
+      "id": "b184",
+      "raw": "## 12. Free-body diagram (FBD) block"
+    },
+    {
+      "id": "b184p",
+      "raw": "> Structural model: simply supported beam, pin at A, roller at B. The drawing is 240 px wide, representing a 1000 mm span. The solver updates gA_x, gA_y, and gB_y directly, which the FBD reads to verify equilibrium."
+    },
+    {
+      "id": "b185a",
+      "raw": "L_b : 1000 mm"
+    },
+    {
+      "id": "b185b",
+      "raw": "F_1 : 12 kN"
+    },
+    {
+      "id": "b185c",
+      "raw": "theta_1 : 30 deg"
+    },
+    {
+      "id": "b185d",
+      "raw": "W_sw : 5 kN"
+    },
+    {
+      "id": "b185e",
+      "raw": "M_ext : 5 kN*m"
+    },
+    {
+      "id": "b185f",
+      "raw": "F_1x : F_1*cos(theta_1)"
+    },
+    {
+      "id": "b185g",
+      "raw": "F_1y : F_1*sin(theta_1)"
+    },
+    {
+      "id": "b185h",
+      "raw": "L_px : 240 * m"
+    },
+    {
+      "id": "b185i",
+      "raw": "x_F : 96 * m"
+    },
+    {
+      "id": "b185j",
+      "raw": "x_W : 120 * m"
+    },
+    {
+      "id": "b186",
+      "raw": "gA_x : 1 kN"
+    },
+    {
+      "id": "b186b",
+      "raw": "gA_y : 1 kN"
+    },
+    {
+      "id": "b186c",
+      "raw": "gB_y : 1 kN"
+    },
+    {
+      "id": "b186d",
+      "raw": "Given"
+    },
+    {
+      "id": "b186e",
+      "raw": "gA_x + F_1x == 0 kN"
+    },
+    {
+      "id": "b186f",
+      "raw": "gA_y + gB_y - F_1y - W_sw == 0 kN"
+    },
+    {
+      "id": "b186g",
+      "raw": "L_px*gB_y - x_F*F_1y - x_W*W_sw + M_ext == 0 kN*m"
+    },
+    {
+      "id": "b186h",
+      "raw": "sol_vec : find(gA_x, gA_y, gB_y)"
+    },
+    {
+      "id": "b186i",
+      "raw": "sol_vec ="
+    },
+    {
+      "id": "b187",
+      "raw": "FBD_1 : fbd({\"v\":1,\"title\":\"Simply supported beam\",\"caption\":\"Force F_1, self-weight W_sw, moment M_ext; reactions solved by the Given block.\",\"bodies\":[{\"id\":\"body1\",\"kind\":\"rect\",\"x\":280,\"y\":344.5,\"w\":240,\"h\":10,\"label\":\"Beam\"}],\"forces\":[{\"id\":\"f1\",\"x\":376,\"y\":349.5,\"angle\":330,\"tip\":true,\"mag\":12,\"var\":\"F_1\",\"label\":\"F_1\"},{\"id\":\"f2\",\"x\":400,\"y\":349.5,\"angle\":270,\"tip\":true,\"mag\":5,\"var\":\"W_sw\",\"label\":\"W_sw\"}],\"moments\":[{\"id\":\"m1\",\"x\":280,\"y\":349.5,\"angle\":0,\"size\":30,\"mag\":5,\"var\":\"M_ext\",\"label\":\"M_ext\",\"cw\":false}],\"supports\":[{\"id\":\"s1\",\"kind\":\"pin\",\"x\":280,\"y\":349.5,\"label\":\"A\",\"vars\":{\"Rx\":\"gA_x\",\"Ry\":\"gA_y\"}},{\"id\":\"s2\",\"kind\":\"roller\",\"x\":520,\"y\":349.5,\"label\":\"B\",\"vars\":{\"Ry\":\"gB_y\"}}],\"dims\":[{\"id\":\"d1\",\"x1\":281.1303405761719,\"y1\":277.8320617675781,\"x2\":521.1303405761719,\"y2\":277.8320617675781,\"label\":\"L_b\"}],\"gridValue\":24,\"lengthUnit\":\"m\",\"forceUnit\":\"kN\",\"momentUnit\":\"kN*m\"})"
+    },
+    {
+      "id": "b188",
+      "raw": "' The FBD badge shows equilibrium automatically: the solver updates gA_x, gA_y, and gB_y to the exact values required to balance the 240-pixel canvas geometry. Click the diagram to see the green check."
+    },
+    {
+      "id": "b190",
+      "raw": "## 13. Checks, criteria, scenarios, and audit"
+    },
+    {
+      "id": "b190p",
+      "raw": "> The scenarios in this section demonstrate how to select between min and max cases. Because LaMaTH requires every name to be unique in the sheet, we define the bounds separately and select between them."
+    },
+    {
+      "id": "b191",
+      "raw": "sqrt2_it^2 < 2.001"
+    },
+    {
+      "id": "b192",
+      "raw": "sqrt2_it^2 < 2.001 | criterion: Illustrative upper bound"
+    },
+    {
+      "id": "b193",
+      "raw": "sqrt2_it^2 < 1.999 | criterion: Illustrative failing bound"
+    },
+    {
+      "id": "b194",
+      "raw": "' A passing check without a criterion shows WITHIN TOLERANCE; with a recorded criterion it shows CRITERION MET. A failing check shows REVIEW REQUIRED either way. A status reports only the comparison you entered — it is not design approval."
+    },
+    {
+      "id": "b195",
+      "raw": "' Named scenarios in the toolbar filter which blocks are evaluated. To use them, you must give the min and max cases unique names, and select between them in a single calculation line."
+    },
+    {
+      "id": "b195a",
+      "raw": "load_min : 8 kN"
+    },
+    {
+      "id": "b195b",
+      "raw": "load_max : 14 kN"
+    },
+    {
+      "id": "b195c",
+      "raw": "load_sel : 1"
+    },
+    {
+      "id": "b195d",
+      "raw": "service_load : load_sel * load_max + (1 - load_sel) * load_min"
+    },
+    {
+      "id": "b195e",
+      "raw": "service_load ="
+    },
+    {
+      "id": "b195f",
+      "raw": "' Set load_sel : 1 for max, load_sel : 0 for min."
+    },
+    {
+      "id": "b196",
+      "raw": "' ⋯ menu: Dependency graph (inputs and dependents from the last evaluation), Provenance (formula ID, source, edited flag), Compare with JSON… (block-level diffs by id), Export audit package (raw lines + provenance + dependency trace + verbatim JSON), LaTeX In / Out, Insert page break. Export runs a pre-export quality gate; it reports, it does not block."
+    },
+    {
+      "id": "b198",
+      "raw": "## 14. Symbolic definitions and the ƒx library"
+    },
+    {
+      "id": "b199",
+      "raw": "g_sym : diff(x^2 + sin(x), x)"
+    },
+    {
+      "id": "b200",
+      "raw": "g_sym ="
+    },
+    {
+      "id": "b201",
+      "raw": "' `:=` keeps variables free; `:` evaluates immediately. The ƒx button opens the library generated from SciPy CODATA constants, fluids (Reynolds, Prandtl, friction factors, minor losses), SymPy (Beam, section properties, ODE solutions, analysis helpers), CoolProp (fluid properties, Rankine/Brayton/vapour-compression cycles), and curated thermodynamics/waves/light/heat/vibrations formulas. Every inserted line is tagged with its source; editing removes the badge but keeps the provenance record."
+    },
+    {
+      "id": "b202",
+      "raw": "Reynolds(2 m/s, 100 mm, 1000 kg/m^3, 0.001 Pa*s) ="
+    },
+    {
+      "id": "b203",
+      "raw": "Blasius(1e5) ="
+    },
+    {
+      "id": "b205",
+      "raw": "## 15. Display notation — subscripts, Greek, units"
+    },
+    {
+      "id": "b206",
+      "raw": "_Phi_2a_pin : 45 MPa"
+    },
+    {
+      "id": "b207",
+      "raw": "_Phi_2a_pin ="
+    },
+    {
+      "id": "b208",
+      "raw": "sigma_3a_pin : 120 MPa"
+    },
+    {
+      "id": "b209",
+      "raw": "sigma_3a_pin ="
+    },
+    {
+      "id": "b210",
+      "raw": "M_2a_support : 15 kN*m"
+    },
+    {
+      "id": "b211",
+      "raw": "M_2a_support ="
+    },
+    {
+      "id": "b212",
+      "raw": "' Internal keys never carry display notation: `_Phi_2a_pin` evaluates as that identifier but renders as Φ₂ₐ,pin. Editing the display never changes the key. Units show in blue when recognised; if not blue, the token is being read as a variable. Write unit chains without spaces: `100 m/s`, not `100 m / s`."
+    },
+
+    {
+  "id": "b214",
+  "raw": "## 16. FEA — 2-D linear elasticity and steady conduction (experimental)"
+},
+{
+  "id": "b215",
+  "raw": "> Payload values are dimensionless; the worksheet's dimensionless convention applies, and SI scaling is the caller's job. The solver is verified against a closed-form uniaxial-tension and linear-ramp conduction solution in tests/test_fea.py, at 1e-6 relative L2 error. That verification covers only the specific geometry, material and boundary conditions the tests use. It is not a validation of any other case. Independently verify the residual and the stress or flux field against a separate calculation before relying on any number."
+},
+{
+  "id": "b216",
+  "raw": "' Two convenience helpers cover the standard test rig. fea_tension(E, nu, sigma) and conduction_ramp(k) build the 9-node / 8-triangle unit-square mesh (MeshTri().refined(1)) internally and return the (node x, field value) matrix that plot() consumes. Boundary facet ids on that mesh are fixed: 1, 5 = left edge; 4, 8 = right edge; 0, 2 = bottom edge; 3, 7 = top edge. Those are the facets of this specific mesh, not a general convention; other meshes have other facet ids. For a different mesh, material, or boundary condition, call fea_solve(json_payload) or conduction_solve(json_payload) with an explicit payload — see demo.json's raw form in git history, or the test file, for the shape."
+},
+{
+  "id": "b217",
+  "raw": "fea_elast : fea_tension(E=1000, nu=0, sigma=10)"
+},
+{
+  "id": "b218",
+  "raw": "fea_elast ="
+},
+{
+  "id": "b219",
+  "raw": "plot(fea_elast, title=\"Uniaxial tension: |u| vs node x\", xlabel=\"node x (dimensionless)\", ylabel=\"|u| (dimensionless)\")"
+},
+{
+  "id": "b220",
+  "raw": "' Uniaxial tension: E = 1000, nu = 0, sigma_xx = 10 on the right edge. ux pinned to 0 on the left (facets 1, 5), uy pinned to 0 on the bottom (facets 0, 2). u_y = 0 with nu = 0, so |u| = |u_x|. The returned columns are (node x, |u|). The plot reads as the closed-form ramp u_x = 0.01*x from (0, 0) to (1, 0.01). Closed-form interior stress: sigma_xx = 10, sigma_yy = 0, tau_xy = 0. A closed-form check at 1e-6 relative L2 error lives in tests/test_fea.py; that verification is of this specific rig, not of any other geometry or boundary condition."
+},
+{
+  "id": "b221",
+  "raw": "fea_cond : conduction_ramp(k=1)"
+},
+{
+  "id": "b222",
+  "raw": "fea_cond ="
+},
+{
+  "id": "b223",
+  "raw": "plot(fea_cond, title=\"Linear temperature ramp: T vs x\", xlabel=\"node x (dimensionless)\", ylabel=\"T (dimensionless)\")"
+},
+{
+  "id": "b224",
+  "raw": "' Steady conduction: k = 1, T = 0 on the left edge (facets 1, 5), T = 1 on the right edge (facets 4, 8). Closed-form: T(x) = x, flux q = -k dT/dx = -1. The returned columns are (node x, T). The plot reads as T(x) = x from (0, 0) to (1, 1). A closed-form check at 1e-6 relative L2 error lives in tests/test_fea.py; that verification is of this specific rig, not of any other geometry, material, or boundary condition."
+}
+
+  ]
+}

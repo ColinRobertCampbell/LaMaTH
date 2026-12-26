@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaMaTH – 2-D incompressible flow</title>
+<script src="/cfd-core.js"></script>
+<style>
+  :root { --fg:#0f172a; --muted:#475569; --bg:#ffffff; --panel:#f1f5f9; --line:#cbd5e1; --accent:#1d4ed8; --ok:#047857; --warn-bg:#fffbeb; --warn-fg:#78350f; --warn-line:#b45309; --err-bg:#fef2f2; --err-fg:#7f1d1d; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e2e8f0; --muted:#94a3b8; --bg:#0f172a; --panel:#1e293b; --line:#334155; --accent:#60a5fa; --ok:#34d399; --warn-bg:#2a2108; --warn-fg:#fde68a; --warn-line:#d97706; --err-bg:#2a0f0f; --err-fg:#fecaca; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,sans-serif; color:var(--fg); background:var(--bg); }
+  header { padding:8px 16px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header .grow { flex:1; }
+  h1 { font-size:1.05rem; margin:0; } h2 { font-size:.9rem; margin:12px 0 6px; }
+  #scope { margin:8px 16px 0; padding:6px 12px; background:var(--warn-bg); color:var(--warn-fg); border-left:4px solid var(--warn-line); border-radius:4px; font-size:13px; }
+  #scope ul { margin:2px 0 0 18px; padding:0; }
+  main { display:grid; grid-template-columns:minmax(300px,400px) 1fr; gap:14px; padding:10px 16px 16px; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 12px 12px; margin-bottom:12px; }
+  label { display:flex; gap:8px; align-items:center; margin:4px 0; } label span { min-width:98px; color:var(--muted); }
+  input,select,textarea,button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:3px 6px; }
+  input[type=text] { flex:1; min-width:0; } textarea { width:100%; font-family:ui-monospace,monospace; font-size:12px; }
+  button { cursor:pointer; } button:disabled { opacity:.5; cursor:not-allowed; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); } button.good { background:var(--ok); color:#fff; border-color:var(--ok); }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; } td,th { border-bottom:1px solid var(--line); padding:3px 6px; text-align:left; vertical-align:top; }
+  .msg { padding:6px 10px; border-radius:4px; margin:6px 0; } .warn { background:var(--warn-bg); color:var(--warn-fg); } .err { background:var(--err-bg); color:var(--err-fg); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--muted); font-size:12px; }
+  #cv-wrap { position:relative; background:#fff; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  #cv { display:block; width:100%; height:420px; }
+  #hover { position:absolute; left:8px; top:6px; font-size:12px; color:#0f172a; background:rgba(255,255,255,.85); padding:1px 6px; border-radius:3px; pointer-events:none; }
+  #stale { display:none; position:absolute; right:8px; top:6px; font-size:12px; background:#fef3c7; color:#78350f; padding:1px 8px; border-radius:3px; }
+  tr.ok th { color:var(--ok); } tr.bad td { color:#b91c1c; font-weight:600; } tr.warn td { color:var(--warn-fg); } tr.key td, tr.units td, tr.verify td { color:var(--muted); }
+  th { width:130px; font-weight:600; color:var(--muted); }
+  code { font-family:ui-monospace,monospace; font-size:12px; }
+  body.embed header h1 { font-size:1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>2-D incompressible flow</h1><span class="muted">steady / transient · Newtonian · laminar · planar</span>
+  <span class="grow"></span>
+  <button id="btn-insert" class="good" disabled title="Solve first" hidden>Insert result into worksheet</button>
+  <button id="btn-close" hidden>Close</button>
+</header>
+
+<div id="scope" role="note" aria-label="Scope and limits">
+  <strong>Scope and limits.</strong>
+  <ul id="scope-list">
+    <li>2-D planar, incompressible, Newtonian, laminar flow only.</li>
+    <li>No turbulence model, no compressible flow, no free surface.</li>
+    <li>Steady results are refused if the solver does not converge or if Re exceeds the hard cap.</li>
+  </ul>
+  <div id="re-limits"></div>
+</div>
+
+<main>
+<div>
+  <section>
+    <h2>Example</h2>
+    <div class="row"><select id="example"><option value="">— choose —</option>
+      <option value="channel">Channel flow (Poiseuille)</option>
+      <option value="cavity">Lid-driven cavity</option>
+      <option value="obstacle">Channel past a square obstacle</option></select>
+      <button id="btn-example">Load and solve</button></div>
+  </section>
+  <section>
+    <h2>Fluid and solver</h2>
+    <label><span>Solver</span><select id="kind">
+      <option value="potential">potential flow</option><option value="stokes">Stokes (Taylor-Hood)</option>
+      <option value="navier_stokes" selected>steady Navier-Stokes</option><option value="transient">transient Navier-Stokes</option></select></label>
+    <label><span>Density</span><input id="rho" type="text" value="1000 kg/m^3"></label>
+    <label><span>Viscosity</span><input id="mu" type="text" value="1 Pa*s" title="Default is a viscous oil-like fluid so the first solve is at Re = 10"></label>
+    <label><span>Length scale (Re)</span><input id="relen" type="text" value="1 m" title="Characteristic length for the Reynolds number"></label>
+    <label><span>Mesh length unit</span><input id="lunit" type="text" value="m"></label>
+    <label><span>Options (JSON)</span><input id="opts" type="text" value="{}" title='e.g. {"method":"newton"} or {"dt":"0.01 s","t_end":"2 s"}'></label>
+  </section>
+  <section>
+    <h2>Geometry (Phase 2 polygon mesher)</h2>
+    <div class="muted">Outline vertices [[x,y],…]; edge <em>i</em> runs from vertex <em>i</em> to <em>i+1</em>. Holes continue the edge numbering.</div>
+    <textarea id="poly" rows="2">[[0,0],[4,0],[4,1],[0,1]]</textarea>
+    <textarea id="holes" rows="2" placeholder="holes (optional): [[[x,y],…],…]"></textarea>
+    <label><span>Refine</span><input id="refine" type="range" min="0" max="4" value="2"><output id="refine-v">2</output></label>
+    <div class="row"><button id="btn-mesh" class="primary">Mesh and tag edges</button><span id="mesh-info" class="muted"></span></div>
+  </section>
+  <section>
+    <h2>Boundary conditions per edge</h2>
+    <table id="bc-table"><thead><tr><th style="width:auto">Edge</th><th>Type</th><th>Value</th></tr></thead><tbody></tbody></table>
+    <div class="muted" style="margin-top:4px">inlet: mean speed (<code>0.5 m/s</code>) · outlet: pressure (<code>0 Pa</code>) · wall: optional moving velocity <code>1,0</code>.</div>
+    <div class="row" style="margin-top:8px"><button id="btn-solve" class="primary" disabled>Solve</button><span id="status" class="muted"></span></div>
+  </section>
+</div>
+
+<div>
+  <div id="messages"></div>
+  <section>
+    <div class="row" style="margin:6px 0">
+      <div role="tablist" class="row" style="gap:0">
+        <button id="tab-geo" role="tab" aria-selected="true">Geometry &amp; mesh</button>
+        <button id="tab-res" role="tab" aria-selected="false" disabled>Results</button>
+      </div>
+      <label style="margin:0"><span style="min-width:0">Field</span><select id="field">
+        <option value="speed">|u| speed</option><option value="ux">u_x</option><option value="uy">u_y</option>
+        <option value="pressure">pressure</option><option value="vorticity">vorticity</option><option value="stream_function">stream function</option></select></label>
+      <label style="margin:0"><input id="t-stream" type="checkbox" checked> streamlines</label>
+      <label style="margin:0"><input id="t-vec" type="checkbox"> vectors</label>
+      <label style="margin:0"><input id="t-mesh" type="checkbox"> mesh</label>
+      <button id="btn-png" disabled>Download PNG</button>
+    </div>
+    <div id="cv-wrap"><canvas id="cv" role="img" aria-label="Flow geometry, mesh and results"></canvas><div id="hover"></div><div id="stale">out of date – solve again</div></div>
+    <div class="muted" id="cv-hint" style="margin-top:4px">Edge colours: <span style="color:#16a34a">■</span> inlet · <span style="color:#2563eb">■</span> outlet · <span style="color:#1e293b">■</span> wall · <span style="color:#d97706">■</span> slip · <span style="color:#9333ea">■</span> symmetry. Numbers are the edge indices; arrows show the flow direction at inlets and outlets.</div>
+  </section>
+  <section id="res" hidden>
+    <h2>Result</h2>
+    <table id="cap"><tbody></tbody></table>
+    <h2>Convergence history</h2>
+    <table id="hist"><thead><tr><th style="width:auto">iter</th><th style="width:auto">method</th><th style="width:auto">relative residual</th><th style="width:auto">step</th></tr></thead><tbody></tbody></table>
+  </section>
+</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const core = window.cfdCore, $ = (id) => document.getElementById(id);
+  const EMBED = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
+  const TYPES = ['wall', 'inlet', 'outlet', 'slip', 'symmetry'];
+  const EXAMPLES = {
+    channel: { kind: 'navier_stokes', rho: '1000 kg/m^3', mu: '1 Pa*s', relen: '1 m', poly: [[0, 0], [4, 0], [4, 1], [0, 1]], holes: [], refine: 2,
+               bcs: [['wall', ''], ['outlet', '0 Pa'], ['wall', ''], ['inlet', '0.01 m/s']] },
+    cavity: { kind: 'navier_stokes', rho: '1 kg/m^3', mu: '0.01 Pa*s', relen: '1 m', poly: [[0, 0], [1, 0], [1, 1], [0, 1]], holes: [], refine: 3,
+              bcs: [['wall', ''], ['wall', ''], ['wall', '1,0'], ['wall', '']] },
+    obstacle: { kind: 'navier_stokes', rho: '1000 kg/m^3', mu: '2 Pa*s', relen: '1 m', poly: [[0, 0], [6, 0], [6, 2], [0, 2]],
+                holes: [[[1.5, 0.75], [2.5, 0.75], [2.5, 1.25], [1.5, 1.25]]], refine: 2,
+                bcs: [['wall', ''], ['outlet', '0 Pa'], ['wall', ''], ['inlet', '0.1 m/s'], ['wall', ''], ['wall', ''], ['wall', ''], ['wall', '']] },
+  };
+  let mesh = null, payload = null, result = null, mode = 'geo', stale = false, drawn = null, busy = false;
+
+  function say(text, cls) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; $('messages').appendChild(d); }
+  function clearMsgs() { $('messages').replaceChildren(); }
+  function parseJSON(id, what) { try { return JSON.parse($(id).value || 'null'); } catch (e) { throw new Error(what + ' is not valid JSON: ' + e.message); } }
+  async function post(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let data = null; try { data = await r.json(); } catch (e) { /* not JSON */ }
+    return { ok: r.ok, status: r.status, data };
+  }
+  function loopsNow() {
+    try {
+      const poly = JSON.parse($('poly').value), holesText = $('holes').value.trim(), holes = holesText ? JSON.parse(holesText) : [];
+      const ok = (l) => Array.isArray(l) && l.length >= 3 && l.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
+      return ok(poly) && holes.every(ok) ? [poly].concat(holes) : [];
+    } catch (e) { return []; }
+  }
+  function edgeTypes() {
+    const out = [];
+    for (let i = 0; ; i++) { const t = $('bc-t-' + i); if (!t) break; out.push({ type: t.value, value: $('bc-v-' + i).value.trim() }); }
+    return out;
+  }
+  function viewState() { return { field: $('field').value, mesh: $('t-mesh').checked, streamlines: $('t-stream').checked, vectors: $('t-vec').checked }; }
+
+  // ---- drawing --------------------------------------------------------------------------
+  function redraw() {
+    const cv = $('cv'), dpr = window.devicePixelRatio || 1, loops = loopsNow();
+    const pts = mode === 'res' && result ? result.nodes : (mesh ? mesh.nodes : [].concat.apply([], loops));
+    const w = cv.getBoundingClientRect().width || 600;
+    if (pts.length) cv.style.height = Math.min(620, Math.max(320, core.suggestHeight(pts, w, mode === 'res' ? 70 : 40))) + 'px';
+    cv.width = Math.max(200, Math.round(w * dpr)); cv.height = Math.round(cv.getBoundingClientRect().height * dpr);
+    drawn = null;
+    if (mode === 'res' && result) {
+      drawn = core.renderResultFigure(cv, payload, result, Object.assign({ loops: loops, edgeTypes: edgeTypes(), labels: true, k: dpr }, viewState()));
+    } else {
+      core.drawGeometry(cv, { loops: loops, mesh: mesh ? { nodes: mesh.nodes, elements: mesh.elements } : null, edgeTypes: edgeTypes() }, { k: dpr });
+    }
+    $('stale').style.display = stale && result ? 'block' : 'none';
+  }
+  function setMode(m) {
+    mode = m;
+    $('tab-geo').setAttribute('aria-selected', String(m === 'geo')); $('tab-res').setAttribute('aria-selected', String(m === 'res'));
+    $('btn-png').disabled = false; redraw();
+  }
+  $('tab-geo').addEventListener('click', () => setMode('geo'));
+  $('tab-res').addEventListener('click', () => { if (result) setMode('res'); });
+  ['field', 't-stream', 't-vec', 't-mesh'].forEach((id) => $(id).addEventListener('change', redraw));
+  window.addEventListener('resize', redraw);
+  if (window.ResizeObserver) new ResizeObserver(() => redraw()).observe($('cv-wrap'));
+
+  $('cv').addEventListener('mousemove', (e) => {
+    const h = $('hover');
+    if (!(mode === 'res' && drawn)) { h.textContent = ''; return; }
+    const r = $('cv').getBoundingClientRect(), dpr = $('cv').width / r.width;
+    const x = drawn.view.invX((e.clientX - r.left) * dpr), y = drawn.view.invY((e.clientY - r.top) * dpr);
+    const v = core.valueAt(drawn.loc, drawn.tris, drawn.vals, x, y);
+    h.textContent = v === null ? '' : 'x = ' + core.fmt(x) + ', y = ' + core.fmt(y) + '   ' + core.FIELDS[drawn.field].label + ' = ' + core.fmt(v);
+  });
+  $('cv').addEventListener('mouseleave', () => { $('hover').textContent = ''; });
+  $('btn-png').addEventListener('click', () => {
+    $('cv').toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'cfd.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  });
+
+  fetch('/api/cfd/limits').then((r) => r.json()).then((l) => {
+    $('scope-list').replaceChildren(...l.scope.map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
+    $('re-limits').textContent = 'Steady Reynolds-number limit: warn above ' + l.re_warn_default + ', refuse above ' + l.re_max_default + ' (options re_warn / re_max, never above ' + l.re_max_ceiling + ').';
+  }).catch(() => { /* the static text stays */ });
+
+  // ---- boundary-condition table ---------------------------------------------------------
+  function buildEdgeTable(n, preset) {
+    const tb = $('bc-table').querySelector('tbody'), loops = loopsNow(), labels = [];
+    loops.forEach((lp) => lp.forEach((p, k) => { const q = lp[(k + 1) % lp.length]; labels.push('(' + p[0] + ',' + p[1] + ')→(' + q[0] + ',' + q[1] + ')'); }));
+    tb.replaceChildren();
+    for (let i = 0; i < n; i++) {
+      const tr = document.createElement('tr'), a = document.createElement('td'), t = document.createElement('td'), v = document.createElement('td');
+      a.textContent = i + '  ' + (labels[i] || '');
+      const sel = document.createElement('select'); sel.id = 'bc-t-' + i; sel.setAttribute('aria-label', 'Boundary condition for edge ' + i);
+      TYPES.forEach((x) => { const o = document.createElement('option'); o.value = x; o.textContent = x; sel.appendChild(o); });
+      const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'bc-v-' + i; inp.style.width = '100%'; inp.setAttribute('aria-label', 'Value for edge ' + i);
+      if (preset && preset[i]) { sel.value = preset[i][0] || preset[i].type; inp.value = preset[i][1] !== undefined ? preset[i][1] : (preset[i].value || ''); }
+      sel.addEventListener('change', () => { inp.value = sel.value === 'inlet' ? '0.01 m/s' : sel.value === 'outlet' ? '0 Pa' : ''; markStale(); redraw(); });
+      inp.addEventListener('input', () => { markStale(); redraw(); });
+      t.appendChild(sel); v.appendChild(inp); tr.append(a, t, v); tb.appendChild(tr);
+    }
+  }
+  function markStale() { if (result) { stale = true; $('btn-insert').disabled = true; $('btn-insert').title = 'The inputs changed: solve again first'; } }
+  ['kind', 'rho', 'mu', 'relen', 'lunit', 'opts'].forEach((id) => $(id).addEventListener('input', markStale));
+  ['poly', 'holes'].forEach((id) => $(id).addEventListener('input', () => { mesh = null; $('btn-solve').disabled = true; $('mesh-info').textContent = ''; markStale(); redraw(); }));
+  $('refine').addEventListener('input', () => { $('refine-v').textContent = $('refine').value; });
+
+  async function doMesh(preset) {
+    clearMsgs(); $('btn-solve').disabled = true;
+    const loops = loopsNow();
+    if (!loops.length) { say('The outline (and any holes) must be lists of at least three [x, y] points.', 'err'); return false; }
+    const body = { kind: 'polygon', polygon: loops[0], refine: Number($('refine').value) };
+    if (loops.length > 1) body.holes = loops.slice(1);
+    const r = await post('/api/fea/mesh', body);
+    if (!r.ok) { say('Meshing failed: ' + ((r.data && r.data.detail) || r.status), 'err'); return false; }
+    mesh = r.data; const n = loops.reduce((s, l) => s + l.length, 0);
+    buildEdgeTable(n, preset || (edgeTypes().length === n ? edgeTypes().map((e) => [e.type, e.value]) : null));
+    const q = mesh.mesh_quality || {};
+    $('mesh-info').textContent = mesh.nodes.length + ' nodes, ' + mesh.elements.length + ' triangles' + (q.min_angle_deg ? ', min angle ' + q.min_angle_deg.toFixed(1) + '°' : '');
+    $('btn-solve').disabled = false; markStale(); setMode('geo');
+    return true;
+  }
+  $('btn-mesh').addEventListener('click', () => doMesh());
+
+  // ---- payload and solve ----------------------------------------------------------------
+  function buildPayload() {
+    const edges = {};
+    mesh.boundary_facets.forEach((f) => { (edges[f.edge] = edges[f.edge] || []).push(f.id); });
+    if (edges['-1']) throw new Error('some boundary facets could not be tied to an edge (edge = -1)');
+    const bc = { inlet: [], wall: [], slip: [], symmetry: [], outlet: [] }, integrals = {};
+    let firstInlet = null, firstOutlet = null;
+    Object.keys(edges).forEach((k) => {
+      const type = $('bc-t-' + k).value, val = $('bc-v-' + k).value.trim(), ids = edges[k];
+      if (type === 'inlet') { if (!val) throw new Error('edge ' + k + ': an inlet needs a velocity'); bc.inlet.push({ facets: ids, velocity: val, profile: 'parabolic' }); firstInlet = firstInlet || ids; }
+      else if (type === 'outlet') { bc.outlet.push({ facets: ids, pressure: val || '0 Pa' }); firstOutlet = firstOutlet || ids; }
+      else if (type === 'wall' && val) {
+        const v = val.split(',').map(Number);
+        if (v.length !== 2 || !v.every(Number.isFinite)) throw new Error('edge ' + k + ': a moving-wall velocity is two numbers, e.g. 1,0');
+        bc.wall.push({ facets: ids, velocity: v });
+      } else bc[type].push(type === 'wall' ? { facets: ids } : ids);
+      integrals['flow_edge' + k] = { type: 'flow_rate', facets: ids };
+      if (type === 'wall') { integrals['force_x_edge' + k] = { type: 'force', facets: ids, component: 'x' }; integrals['force_y_edge' + k] = { type: 'force', facets: ids, component: 'y' }; }
+    });
+    if (firstInlet && firstOutlet) integrals.pressure_drop = { type: 'pressure_drop', from: firstInlet, to: firstOutlet };
+    Object.keys(bc).forEach((k) => { if (!bc[k].length) delete bc[k]; });
+    const p = { kind: $('kind').value, mesh: { nodes: mesh.nodes, elements: mesh.elements }, length_unit: $('lunit').value || 'm',
+                fluid: { density: $('rho').value, viscosity: $('mu').value }, bc: bc, integrals: integrals, options: parseJSON('opts', 'options') || {} };
+    if ($('relen').value.trim()) p.reynolds_length = $('relen').value.trim();
+    return p;
+  }
+  function drivingHint(p) {
+    const driven = (p.bc.inlet && p.bc.inlet.length) || (p.bc.wall || []).some((g) => g.velocity) || (p.bc.outlet || []).some((g) => g.pressure && !/^\s*0(\.0*)?\s*(pa)?\s*$/i.test(String(g.pressure)));
+    return driven ? '' : 'Nothing drives this flow: there is no inlet, no moving wall and no pressure difference, so the answer is rest. Set an edge to inlet (or give a wall a velocity such as 1,0).';
+  }
+  async function doSolve() {
+    clearMsgs(); $('status').textContent = 'solving…'; $('btn-solve').disabled = true;
+    try {
+      const p = buildPayload(), hint = drivingHint(p);
+      const r = await post('/api/cfd/solve', { payload: p });
+      if (r.ok) {
+        payload = p; result = r.data; stale = false; $('res').hidden = false; $('tab-res').disabled = false;
+        showResult(); if (hint) say(hint, 'warn');
+        (result.warnings || []).forEach((w) => say(w, 'warn'));
+        const fld = $('field');
+        if (result.scalar && !fld.querySelector('option[value="scalar"]')) { const o = document.createElement('option'); o.value = 'scalar'; o.textContent = 'scalar'; fld.appendChild(o); }
+        $('btn-insert').disabled = false; $('btn-insert').title = 'Insert this result into the worksheet'; setMode('res');
+      } else {
+        say((r.status === 422 ? 'REFUSED – ' : 'Error – ') + ((r.data && r.data.detail) || r.status), 'err');
+        if (r.status === 422 && r.data && r.data.convergence) { $('res').hidden = false; $('cap').querySelector('tbody').replaceChildren(); history(r.data.convergence.history); }
+      }
+    } catch (e) { say(e.message, 'err'); }
+    finally { $('status').textContent = ''; $('btn-solve').disabled = !mesh; }
+  }
+  $('btn-solve').addEventListener('click', doSolve);
+
+  function history(h) {
+    const hb = $('hist').querySelector('tbody'); hb.replaceChildren();
+    (h || []).forEach((x) => { const tr = document.createElement('tr'); [x.iter, x.method || '', Number(x.residual).toExponential(3), x.step === undefined ? '' : Number(x.step).toExponential(2)].forEach((t) => { const td = document.createElement('td'); td.textContent = String(t); tr.appendChild(td); }); hb.appendChild(tr); });
+  }
+  function showResult() {
+    const tb = $('cap').querySelector('tbody'); tb.replaceChildren();
+    core.captionRows(payload, result, uiState()).forEach((row) => {
+      const tr = document.createElement('tr'); if (row.cls) tr.className = row.cls;
+      const th = document.createElement('th'), td = document.createElement('td'); th.textContent = row.label; td.textContent = row.text; tr.append(th, td); tb.appendChild(tr);
+    });
+    history((result.convergence || {}).history);
+  }
+
+  // ---- examples -------------------------------------------------------------------------
+  async function loadExample(key, solve) {
+    const ex = EXAMPLES[key]; if (!ex) return;
+    $('kind').value = ex.kind; $('rho').value = ex.rho; $('mu').value = ex.mu; $('relen').value = ex.relen; $('lunit').value = 'm'; $('opts').value = '{}';
+    $('poly').value = JSON.stringify(ex.poly); $('holes').value = ex.holes.length ? JSON.stringify(ex.holes) : '';
+    $('refine').value = ex.refine; $('refine-v').textContent = ex.refine; result = null; payload = null; $('res').hidden = true; $('tab-res').disabled = true; $('btn-insert').disabled = true;
+    if (await doMesh(ex.bcs) && solve) await doSolve();
+  }
+  $('btn-example').addEventListener('click', () => { if ($('example').value) loadExample($('example').value, true); });
+  $('example').addEventListener('change', () => { if ($('example').value) loadExample($('example').value, false); });
+
+  // ---- the worksheet round trip (embedded mode) ----------------------------------------
+  function uiState() {
+    let poly = null, holes = [];
+    try { poly = JSON.parse($('poly').value); holes = $('holes').value.trim() ? JSON.parse($('holes').value) : []; } catch (e) { /* kept null */ }
+    return { kind: $('kind').value, rho: $('rho').value, mu: $('mu').value, relen: $('relen').value, lunit: $('lunit').value, opts: $('opts').value,
+             poly: poly, holes: holes, refine: Number($('refine').value), edgeTypes: edgeTypes(),
+             facets: mesh ? mesh.boundary_facets.map((f) => [f.id, f.edge]) : [] };
+  }
+  function loadBundle(bundle) {
+    const h = core.hydrate(bundle), ui = h.ui;
+    clearMsgs();
+    if (ui) {
+      $('kind').value = ui.kind; $('rho').value = ui.rho; $('mu').value = ui.mu; $('relen').value = ui.relen; $('lunit').value = ui.lunit || 'm'; $('opts').value = ui.opts || '{}';
+      $('poly').value = JSON.stringify(ui.poly); $('holes').value = ui.holes && ui.holes.length ? JSON.stringify(ui.holes) : '';
+      $('refine').value = ui.refine; $('refine-v').textContent = ui.refine;
+    }
+    payload = h.payload; result = h.result; stale = false;
+    mesh = { nodes: payload.mesh.nodes, elements: payload.mesh.elements, boundary_facets: ((ui && ui.facets) || []).map((f) => ({ id: f[0], edge: f[1] })) };
+    const loops = loopsNow(), n = loops.reduce((s, l) => s + l.length, 0);
+    buildEdgeTable(n, ui && ui.edgeTypes ? ui.edgeTypes.map((e) => [e.type, e.value]) : null);
+    const v = h.view || {};
+    if (v.field) { if (v.field === 'scalar' && !$('field').querySelector('option[value="scalar"]')) { const o = document.createElement('option'); o.value = 'scalar'; o.textContent = 'scalar'; $('field').appendChild(o); } $('field').value = v.field; }
+    $('t-stream').checked = v.streamlines !== false; $('t-vec').checked = !!v.vectors; $('t-mesh').checked = !!v.mesh;
+    $('mesh-info').textContent = mesh.nodes.length + ' nodes, ' + mesh.elements.length + ' triangles';
+    $('btn-solve').disabled = !mesh.boundary_facets.length; $('res').hidden = false; $('tab-res').disabled = false; $('btn-insert').disabled = false;
+    showResult(); setMode('res');
+  }
+  if (EMBED) {
+    document.body.classList.add('embed'); $('btn-insert').hidden = false; $('btn-close').hidden = false;
+    $('btn-insert').addEventListener('click', () => {
+      if (!result || !payload || stale) return;
+      const bundle = core.compactBundle({ payload: payload, result: result, view: viewState(), ui: uiState() });
+      window.parent.postMessage({ type: 'cfd-insert', bundle: bundle }, location.origin);
+    });
+    $('btn-close').addEventListener('click', () => window.parent.postMessage({ type: 'cfd-close' }, location.origin));
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || e.source !== window.parent) return;
+      const d = e.data || {};
+      if (d.type === 'cfd-load' && d.bundle && d.bundle.payload && d.bundle.result) loadBundle(d.bundle);
+    });
+    window.parent.postMessage({ type: 'cfd-ready' }, location.origin);
+  } else {
+    $('cv-hint').insertAdjacentText('beforeend', ' To put a result in a worksheet, open this editor from the worksheet\u2019s CFD button.');
+  }
+  redraw();
+})();
+</script>
+</body>
+</html>
