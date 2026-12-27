@@ -32,7 +32,6 @@ __pycache__/
 .venv-pack/
 *.spec
 probe.ps1
-update_stats.py
 make_dist.cmd
 # .gitignore
 backups/
