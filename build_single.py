@@ -1,4 +1,4 @@
-"""Build app + 3-D solver from ONE environment into ONE zip.
+﻿"""Build app + 3-D solver from ONE environment into ONE zip.
 
     python build_single.py --solver pybaram      (from the repo root or tools/) [--lib path/to/metis.dll --lib path/to/cgns.dll]
 
@@ -103,7 +103,7 @@ def main() -> int:
                 "scipy.integrate", "scipy.optimize", "scipy.interpolate", "scipy.special",
                 "scipy.stats", "scipy.constants", "scipy._lib.array_api_compat.numpy"):
         cmd += ["--hidden-import", mod]
-    for pkg in ("calcbook", "uvicorn", "pint", "scipy", "numpy", "sympy", "fluids", "CoolProp",
+    for pkg in ("uvicorn", "pint", "scipy", "numpy", "sympy", "fluids", "CoolProp",
                 "spellchecker", "fastapi", "pydantic"):
         if importlib.util.find_spec(pkg):
             cmd += ["--collect-all", pkg]
@@ -131,6 +131,8 @@ def main() -> int:
     for path, folder in mpi:
         cmd += ["--add-binary", f"{path}{SEP}{folder}"]
     cmd += ["--collect-data", "mpi4py"]
+    cmd += ["--collect-data", "calcbook", "--collect-submodules", "calcbook"]
+    cmd += ["--collect-data", "calcbook", "--collect-submodules", "calcbook"]
     cmd += ["--hidden-import", "_mpi_dll_path"]   # mpi4py loads it with __import__()
     # mpi4py picks MPI.<abi> at run time, so add every variant explicitly
     mpi4py_dir = Path(importlib.util.find_spec("mpi4py").origin).parent
