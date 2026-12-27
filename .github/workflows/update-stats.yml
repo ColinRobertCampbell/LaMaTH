@@ -1,6 +1,9 @@
 name: Update repository traffic and download statistics
 
 on:
+  push:
+    paths:
+      - .github/workflows/update-stats.yml
   schedule:
     - cron: "17 1 * * *"
   workflow_dispatch:
