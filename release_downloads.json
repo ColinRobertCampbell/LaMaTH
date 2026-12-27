@@ -1,0 +1,24 @@
+{
+  "asset_count": 1,
+  "release_count": 1,
+  "releases": [
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/ColinRobertCampbell/LaMaTH/releases/download/v0.0.1/LaMaTH-0.0.1-windows.zip",
+          "download_count": 0,
+          "id": 949448127,
+          "name": "LaMaTH-0.0.1-windows.zip"
+        }
+      ],
+      "download_count": 0,
+      "html_url": "https://github.com/ColinRobertCampbell/LaMaTH/releases/tag/v0.0.1",
+      "id": 499002640,
+      "name": "LaMaTH 0.0.1",
+      "published_at": "2026-12-27T00:12:18Z",
+      "tag_name": "v0.0.1"
+    }
+  ],
+  "total_downloads": 0,
+  "updated_at": "2026-12-27T05:40:29.506589+00:00"
+}
