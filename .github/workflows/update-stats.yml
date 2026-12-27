@@ -1,4 +1,4 @@
-name: Update repository clone statistics
+name: Update repository traffic and download statistics
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: repository-clone-stats
+  group: repository-traffic-stats
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Fetch and update clone statistics
+      - name: Fetch and update repository statistics
         env:
           TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -34,10 +34,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add clones.json all_time.json clone_history.json
+          git add all_time.json clones.json clone_history.json views.json view_history.json referrers.json popular_paths.json release_downloads.json traffic_summary.json
           if git diff --cached --quiet; then
-            echo "No clone-statistics changes to commit."
+            echo "No repository-statistics changes to commit."
           else
-            git commit -m "Update repository clone statistics"
+            git commit -m "Update repository traffic and download statistics"
             git push
           fi
