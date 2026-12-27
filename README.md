@@ -1427,10 +1427,11 @@ and the application's Help panel do not replace or amend those terms,
 except that the safety, no-warranty and limitation-of-liability terms
 apply to all users, including use outside the permitted purposes.
 
-## Downloads
-![all-time clones](https://img.shields.io/badge/dynamic/json?url=https://github.com/69crc/LaMaTH/raw/main/all_time.json&query=$.all_time&label=clones&color=brightgreen)
-![clones (14d)](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/69crc/LaMaTH/main/clones.json&query=$.count&label=clones%20(14d)&color=blue&v=1)
-![clones (all-time)](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/69crc/LaMaTH/main/all_time.json&query=$.all_time&label=clones%20(all-time)&color=brightgreen&v=1)
+## Repository clones
+
+![clones (14d)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FcolinRobertCampbell%2FLaMaTH%2Fmain%2Fclones.json&query=%24.count&label=clones%20%2814d%29&color=blue)
+
+![clones (all-time)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FcolinRobertCampbell%2FLaMaTH%2Fmain%2Fall_time.json&query=%24.all_time&label=clones%20%28all-time%29&color=brightgreen)
 ## Author
 Colin Campbell: colinrobertcampbell@gmail.com
 
