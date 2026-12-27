@@ -1427,11 +1427,24 @@ and the application's Help panel do not replace or amend those terms,
 except that the safety, no-warranty and limitation-of-liability terms
 apply to all users, including use outside the permitted purposes.
 
-## Repository clones
+## Repository traffic and downloads
 
-![clones (14d)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FcolinRobertCampbell%2FLaMaTH%2Fmain%2Fclones.json&query=%24.count&label=clones%20%2814d%29&color=blue)
+GitHub traffic metrics cover the latest 14 days. The cumulative view and
+clone totals below are recorded from daily snapshots beginning when this
+tracker was enabled; they are not historical totals from the repository's
+creation. Release downloads are the sum of GitHub's cumulative download
+counters for all published release assets.
 
-![clones (all-time)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FcolinRobertCampbell%2FLaMaTH%2Fmain%2Fall_time.json&query=%24.all_time&label=clones%20%28all-time%29&color=brightgreen)
+![views (14d)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Ftraffic_summary.json&query=%24.views_14d&label=views%20%2814d%29&color=blue)
+![unique visitors (14d)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Ftraffic_summary.json&query=%24.unique_visitors_14d&label=visitors%20%2814d%29&color=blue)
+![clones (14d)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Ftraffic_summary.json&query=%24.clones_14d&label=clones%20%2814d%29&color=brightgreen)
+![unique cloners (14d)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Ftraffic_summary.json&query=%24.unique_cloners_14d&label=cloners%20%2814d%29&color=brightgreen)
+![release downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Frelease_downloads.json&query=%24.total_downloads&label=release%20downloads&color=orange)
+![recorded all-time views](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Ftraffic_summary.json&query=%24.views_all_time_recorded&label=views%20%28recorded%29&color=blue)
+![recorded all-time clones](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FColinRobertCampbell%2FLaMaTH%2Fmain%2Ftraffic_summary.json&query=%24.clones_all_time_recorded&label=clones%20%28recorded%29&color=brightgreen)
+
+Latest referrers and popular paths are stored in `referrers.json` and
+`popular_paths.json`.
 ## Author
 Colin Campbell: colinrobertcampbell@gmail.com
 
