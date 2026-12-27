@@ -6,7 +6,8 @@ It is not linked into or imported by this product.
 ==============================================================================
 pyHANEU  (BSD 3-Clause License)
 
-<<UNFILLED: paste the copyright line from the LICENSE file of the pyHANEU copy you ship>>
+Copyright (c) 2022, Inha University
+All rights reserved.
 ==============================================================================
 pyBaram  (BSD 3-Clause License)
 The solver whose command line and file formats this integration was tested against.

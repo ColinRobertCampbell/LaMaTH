@@ -47,12 +47,12 @@ verification of every result.
 
 Use of this software is governed by LICENSE and LEGAL-NOTICES.md, which
 include a disclaimer of warranty, a limitation of liability, and
-governing-law / exclusive-forum terms. The bundled 3-D compressible
-solver (pyBARAM) is a separate work under the BSD 3-Clause License
-(Copyright (c) 2022, Inha University); its licence text is reproduced in
-THIRD_PARTY_NOTICES and in the licenses/ folder of the built zip. By using the software you accept
-those terms, including that any dispute **shall be brought exclusively in
-the Supreme Court of British Columbia, Victoria Registry**. The
+governing-law / exclusive-forum terms. The optional 3-D compressible CFD solver (pyBARAM) is distributed
+as a separate process, not linked into or imported by LaMaTH.
+When included in a release ZIP, it remains a separate third-party
+work under the BSD 3-Clause License (Copyright (c) 2022,
+Inha University). Its licence and attribution are reproduced in
+THIRD_PARTY_NOTICES and the licenses/ folder. The
 application displays a licence-agreement dialog on every load; the
 worksheet stays locked until the user accepts. Declining replaces the
 page with a neutral notice and does not load the application.
