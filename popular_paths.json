@@ -1,4 +1,17 @@
 {
-  "paths": [],
-  "updated_at": "2026-12-27T05:40:29.529112+00:00"
+  "paths": [
+    {
+      "count": 14,
+      "path": "/ColinRobertCampbell/LaMaTH",
+      "title": "Overview",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/ColinRobertCampbell/LaMaTH/blob/main/THIRD_PARTY_NOTICES",
+      "title": "/blob/main/THIRD_PARTY_NOTICES",
+      "uniques": 1
+    }
+  ],
+  "updated_at": "2026-12-28T02:15:24.927708+00:00"
 }
