@@ -1,9 +1,33 @@
 {
   "paths": [
     {
-      "count": 14,
+      "count": 28,
       "path": "/ColinRobertCampbell/LaMaTH",
       "title": "Overview",
+      "uniques": 1
+    },
+    {
+      "count": 6,
+      "path": "/ColinRobertCampbell/LaMaTH/releases",
+      "title": "/releases",
+      "uniques": 1
+    },
+    {
+      "count": 3,
+      "path": "/ColinRobertCampbell/LaMaTH/blob/main/README.md",
+      "title": "/blob/main/README.md",
+      "uniques": 1
+    },
+    {
+      "count": 3,
+      "path": "/ColinRobertCampbell/LaMaTH/releases/new",
+      "title": "/releases/new",
+      "uniques": 1
+    },
+    {
+      "count": 2,
+      "path": "/ColinRobertCampbell/LaMaTH/releases/tag/v0.0.1",
+      "title": "/releases/tag/v0.0.1",
       "uniques": 1
     },
     {
@@ -11,7 +35,31 @@
       "path": "/ColinRobertCampbell/LaMaTH/blob/main/THIRD_PARTY_NOTICES",
       "title": "/blob/main/THIRD_PARTY_NOTICES",
       "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/ColinRobertCampbell/LaMaTH/blob/main/build_single.py",
+      "title": "/blob/main/build_single.py",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/ColinRobertCampbell/LaMaTH/commits",
+      "title": "/commits",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/ColinRobertCampbell/LaMaTH/releases/edit/v0.0.1",
+      "title": "/releases/edit/v0.0.1",
+      "uniques": 1
+    },
+    {
+      "count": 1,
+      "path": "/ColinRobertCampbell/LaMaTH/tree/main/calcbook",
+      "title": "/tree/main/calcbook",
+      "uniques": 1
     }
   ],
-  "updated_at": "2026-12-28T02:15:24.927708+00:00"
+  "updated_at": "2026-12-29T03:09:22.265877+00:00"
 }
