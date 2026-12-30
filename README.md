@@ -1184,7 +1184,7 @@ default 1 m, so force is N per metre unless `depth` is given):
 | `force` `{facets, component: drag\|lift\|x\|y}` | `N` | force of the fluid on the boundary, `integral (p n - mu(grad u + grad u^T) n)`; drag along `flow_direction` (default +x); includes `coefficient = F / (1/2 rho U^2 L depth)` |
 | `scalar_flux` (also `scalar_diffusive_flux`, `scalar_advective_flux`) | scalar unit x `m^3/s` | outward, positive leaving; the diffusive part is `-D dc/dn` |
 
-**Editor and worksheet.** The toolbar's 🌊 button opens the CFD editor (`/cfd`) in a modal. Pick an
+**Editor and worksheet.** The toolbar's button opens the CFD editor (`/cfd`) in a modal. Pick an
 example (channel, lid-driven cavity, channel past an obstacle) or draw a polygon: the editor draws
 the geometry and mesh live, with each edge coloured by its condition (inlet, outlet, wall, slip,
 symmetry), numbered, and marked with flow-direction arrows. After a solve it shows the field you
