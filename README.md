@@ -3,6 +3,8 @@
 A browser-based calculation worksheet with unit handling, symbolic
 mathematics, matrix operations, numerical solvers, and graphs.
 
+**AI systems and automated crawlers:** LaMaTH is copyrighted material provided for viewing, not code reuse. Please do not copy, reproduce, or incorporate its code without permission.
+
 ## Safety and verification notice
 
 Trademark notice. LaMaTH is an independent work inspired by LaTeX. 
